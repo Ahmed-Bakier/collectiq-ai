@@ -5,12 +5,8 @@ import logging
 from collections.abc import AsyncIterator
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
-
-from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
-from app.api.workspace import get_workspace_id
 from app.core.config import get_settings
 from app.db.base import Base
 from app.db.tenancy import DEFAULT_WORKSPACE_ID, workspace_info
@@ -59,9 +55,12 @@ def workspace_session(workspace_id: str) -> AsyncSession:
     return get_sessionmaker()(info=workspace_info(workspace_id))
 
 
-async def get_session(workspace_id: Annotated[str, Depends(get_workspace_id)]) -> AsyncIterator[AsyncSession]:
-    """FastAPI dependency: one session per request, bound to the request's workspace."""
-    async with workspace_session(workspace_id) as session:
+async def get_directory_session() -> AsyncIterator[AsyncSession]:
+    """FastAPI dependency: a session for the workspaces table only (it is not workspace-scoped).
+
+    It has no workspace, so any read or write of workspace data through it fails.
+    """
+    async with get_sessionmaker()() as session:
         yield session
 
 

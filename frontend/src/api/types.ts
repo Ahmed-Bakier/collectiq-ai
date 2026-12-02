@@ -73,6 +73,7 @@ export interface PayPalStatus {
   app_id: string | null;
   checked_at: string;
   error: string | null;
+  workspace_connected: boolean;
 }
 
 export type ProposedActionType = "send_invoice" | "send_reminder";
