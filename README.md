@@ -242,6 +242,19 @@ LLM_FALLBACK_MODEL=gemini-3.5-flash # optional
 
 `backend/.env` is git-ignored. Never commit real credentials.
 
+**Sign-in (optional locally).** Without Clerk keys, sign-in is off and everything runs in one default workspace — fine for local development. To turn it on, create an application at [clerk.com](https://clerk.com) with **Organizations** enabled (each organization is a workspace), then set:
+
+```env
+# backend/.env
+CLERK_SECRET_KEY=sk_test_...
+CLERK_DEFAULT_WORKSPACE_ORG_ID=org_...   # this organization keeps the existing data and the PayPal app above
+
+# frontend/.env.local
+VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
+```
+
+In production (`APP_ENV=production`) the API refuses all requests until `CLERK_SECRET_KEY` is set. Until per-workspace PayPal connections ship, only the default workspace can use the PayPal app configured on the server.
+
 ### 3. Backend
 
 ```bash

@@ -5,6 +5,9 @@ COPY frontend/package.json frontend/package-lock.json ./
 # Lockfiles created on macOS can miss Linux-only optional binaries; fall back to a clean install.
 RUN npm ci || (rm -rf node_modules package-lock.json && npm install)
 COPY frontend/ ./
+# Clerk publishable key (public by design). Empty = sign-in off, which the backend refuses in production.
+ARG VITE_CLERK_PUBLISHABLE_KEY=""
+ENV VITE_CLERK_PUBLISHABLE_KEY=${VITE_CLERK_PUBLISHABLE_KEY}
 RUN npm run build
 
 # ---------- Stage 2: FastAPI backend serving the API and the built frontend ----------

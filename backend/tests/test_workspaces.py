@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.workspace import get_workspace_id
+from app.api.workspace import get_current_workspace
 from app.db.models import ActionRecord, AuditEventRecord, WorkspaceRecord
 from app.db.tenancy import WorkspaceScopeError, workspace_info
 from app.db.types import utc_now
@@ -31,8 +31,11 @@ def other_workspace(db_sessionmaker: async_sessionmaker[AsyncSession]) -> Iterat
     yield OTHER
 
 
-def use_workspace(workspace_id: str) -> None:
-    app.dependency_overrides[get_workspace_id] = lambda: workspace_id
+def use_workspace(workspace_id: str, *, uses_platform_paypal: bool = True) -> None:
+    """Act as a user of another workspace (PayPal connected, so only isolation is tested)."""
+    workspace = WorkspaceRecord(id=workspace_id, name="Other business",
+                                uses_platform_paypal=uses_platform_paypal, created_at=utc_now())
+    app.dependency_overrides[get_current_workspace] = lambda: workspace
 
 
 def create_proposal_in_default_workspace() -> tuple[TestClient, dict]:
@@ -66,7 +69,7 @@ def test_other_workspace_cannot_approve_or_reject(other_workspace: str) -> None:
 
     assert approve.status_code == 404
     assert reject.status_code == 404
-    app.dependency_overrides.pop(get_workspace_id)
+    app.dependency_overrides.pop(get_current_workspace)
     still_pending = client.get(f"/api/actions/{action['id']}").json()
     assert still_pending["approval_status"] == "pending"
 
@@ -79,7 +82,7 @@ def test_autopilot_settings_are_per_workspace(other_workspace: str) -> None:
     other = client.get("/api/autopilot/settings").json()
     client.put("/api/autopilot/settings", json={"enabled": False})
 
-    app.dependency_overrides.pop(get_workspace_id)
+    app.dependency_overrides.pop(get_current_workspace)
     default = client.get("/api/autopilot/settings").json()
     assert other["auto_approve_max_amount"] != "120.00"
     assert default["auto_approve_max_amount"] == "120.00"
@@ -140,3 +143,21 @@ def test_session_without_workspace_fails_closed(db_sessionmaker: async_sessionma
         asyncio.run(read_without_workspace())
     with pytest.raises(WorkspaceScopeError):
         asyncio.run(write_without_workspace())
+
+
+def test_workspace_without_paypal_cannot_use_the_platform_paypal_app(other_workspace: str) -> None:
+    use_fakes(proposing_llm())
+    client = TestClient(app)
+    use_workspace(other_workspace, uses_platform_paypal=False)
+
+    for response in (
+        client.get("/api/invoices"),
+        client.post("/api/agent/runs", json={"message": "Check my invoices"}),
+        client.post("/api/autopilot/run"),
+    ):
+        assert response.status_code == 403
+        assert response.json()["error"]["code"] == "paypal_not_connected"
+    status = client.get("/api/integrations/paypal/status").json()
+    assert status["connected"] is False
+    assert status["credentials_configured"] is False
+    assert status["workspace_connected"] is False

@@ -45,7 +45,9 @@ export function IntegrationsPage() {
           <div role="alert" className="mt-4 rounded-lg border border-danger/20 bg-danger/5 p-3 text-sm text-danger">
             <p className="font-medium">{paypal.data.error}</p>
             <p className="mt-1 text-danger/80">
-              Check PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in backend/.env, then restart the backend.
+              {paypal.data.workspace_connected
+                ? "Check PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET in backend/.env, then restart the backend."
+                : "Connecting your own PayPal account is coming soon."}
             </p>
           </div>
         )}

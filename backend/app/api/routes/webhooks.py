@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.db.session import get_session
+from app.api.workspace import get_default_workspace_session
 from app.integrations.paypal.client import PayPalClient
 from app.integrations.paypal.dependencies import get_paypal_client
 from app.services.webhooks import PayPalWebhookService, WebhookRejectedError
@@ -25,7 +25,7 @@ def _error(status_code: int, code: str, message: str) -> JSONResponse:
 @router.post("/paypal")
 async def paypal_webhook(
     request: Request,
-    session: Annotated[AsyncSession, Depends(get_session)],
+    session: Annotated[AsyncSession, Depends(get_default_workspace_session)],
     client: Annotated[PayPalClient, Depends(get_paypal_client)],
 ) -> JSONResponse:
     """Receive a PayPal webhook event. Only PayPal-signed events are processed, each once."""

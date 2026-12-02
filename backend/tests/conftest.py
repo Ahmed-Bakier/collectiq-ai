@@ -17,10 +17,11 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.api.workspace import get_workspace_id
+from app.api.workspace import get_default_workspace_session, get_session, get_workspace_id
+from app.core.config import get_settings
 from app.db import models  # noqa: F401  Register models on Base.metadata.
 from app.db.base import Base
-from app.db.session import ensure_default_workspace, get_session, init_db, normalize_database_url
+from app.db.session import ensure_default_workspace, get_directory_session, init_db, normalize_database_url
 from app.db.tenancy import DEFAULT_WORKSPACE_ID, workspace_info
 from app.main import app
 
@@ -51,7 +52,30 @@ def db_sessionmaker(tmp_path: Path) -> Iterator[async_sessionmaker[AsyncSession]
         async with sessionmaker(info=workspace_info(workspace_id)) as session:
             yield session
 
+    async def override_get_default_workspace_session() -> AsyncIterator[AsyncSession]:
+        async with sessionmaker() as session:
+            yield session
+
+    # The workspaces table is not workspace-scoped: a session without a workspace.
+    directory_sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def override_get_directory_session() -> AsyncIterator[AsyncSession]:
+        async with directory_sessionmaker() as session:
+            yield session
+
     app.dependency_overrides[get_session] = override_get_session
+    app.dependency_overrides[get_default_workspace_session] = override_get_default_workspace_session
+    app.dependency_overrides[get_directory_session] = override_get_directory_session
     yield sessionmaker
     app.dependency_overrides.clear()
     asyncio.run(engine.dispose())
+
+
+@pytest.fixture(autouse=True)
+def sign_in_off(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Tests run with sign-in off (local development mode) unless a test turns it on."""
+    monkeypatch.setenv("CLERK_SECRET_KEY", "")
+    monkeypatch.setenv("APP_ENV", "development")
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()

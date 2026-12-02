@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.session import get_session
+from app.api.workspace import get_session
 from app.schemas.audit import AuditEventResponse, AuditListResponse
 from app.services.audit import list_events
 

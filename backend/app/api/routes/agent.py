@@ -11,7 +11,7 @@ from app.agent.dependencies import get_llm
 from app.agent.llm import LLM
 from app.api.dependencies import get_invoice_service, get_today
 from app.core.config import get_settings
-from app.db.session import get_session
+from app.api.workspace import get_session
 from app.schemas.agent import AgentRunRequest, AgentRunResponse
 from app.services.actions import save_agent_run
 from app.services.invoices import InvoiceService
