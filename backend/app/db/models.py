@@ -7,15 +7,31 @@ CollectIQ proposed, what the user decided, and what was executed and verified.
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.tenancy import WorkspaceScoped
 from app.db.types import UTCDateTime, utc_now
 from app.schemas.actions import ApprovalStatus, ExecutionStatus, VerificationStatus
 
 
-class AgentRunRecord(Base):
+class WorkspaceRecord(Base):
+    """A customer account: one business, its team and its PayPal connection."""
+
+    __tablename__ = "workspaces"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    # Set when the workspace is linked to a Clerk organization (sign-in).
+    clerk_org_id: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    # Only the original workspace may use the PayPal app configured in the environment;
+    # every other workspace connects its own PayPal account.
+    uses_platform_paypal: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+
+
+class AgentRunRecord(WorkspaceScoped, Base):
     __tablename__ = "agent_runs"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -29,7 +45,7 @@ class AgentRunRecord(Base):
     actions: Mapped[list["ActionRecord"]] = relationship(back_populates="run")
 
 
-class ActionRecord(Base):
+class ActionRecord(WorkspaceScoped, Base):
     __tablename__ = "actions"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -65,7 +81,7 @@ class ActionRecord(Base):
     run: Mapped[AgentRunRecord] = relationship(back_populates="actions")
 
 
-class AuditEventRecord(Base):
+class AuditEventRecord(WorkspaceScoped, Base):
     __tablename__ = "audit_events"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -79,10 +95,11 @@ class AuditEventRecord(Base):
     details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 
 
-class AutopilotSettingsRecord(Base):
-    """Single-row table with the user's autopilot policy (id is always 1)."""
+class AutopilotSettingsRecord(WorkspaceScoped, Base):
+    """The autopilot policy: one row per workspace."""
 
     __tablename__ = "autopilot_settings"
+    __table_args__ = (UniqueConstraint("workspace_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -93,7 +110,11 @@ class AutopilotSettingsRecord(Base):
 
 
 class WebhookEventRecord(Base):
-    """PayPal webhook events already processed (idempotency: each event is handled once)."""
+    """PayPal webhook events already processed (idempotency: each event is handled once).
+
+    Not workspace-scoped: PayPal event IDs are global, and an event is identified
+    before the workspace it belongs to is known.
+    """
 
     __tablename__ = "webhook_events"
 
