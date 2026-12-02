@@ -254,6 +254,14 @@ python scripts/check_llm.py             # verifies the AI provider
 python -m uvicorn app.main:app --reload --reload-dir app --port 8000
 ```
 
+The database schema is managed with **Alembic** and applied automatically when the backend starts (SQLite locally, PostgreSQL in production). To manage it by hand:
+
+```bash
+alembic upgrade head                                  # apply all migrations
+alembic revision --autogenerate -m "add something"    # after changing app/db/models.py
+alembic check                                         # fails if the models and migrations differ
+```
+
 ### 4. Frontend (second terminal)
 
 ```bash
@@ -327,7 +335,8 @@ Open **http://localhost:8000**: the backend serves the built React app, the API 
 | `AI_RATE_LIMIT_PER_HOUR` | `0` | AI requests per visitor per hour (0 = unlimited) |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | Allowed CORS origin |
 | `FRONTEND_DIST_DIR` | none | Built frontend served by the backend (set in Docker) |
-| `DATABASE_URL` | `sqlite:///./collectiq.db` | Local database |
+| `DATABASE_URL` | `sqlite:///./collectiq.db` | SQLite locally; PostgreSQL in production (`postgresql://user:pass@host:5432/db`) |
+| `DATABASE_MIGRATE_ON_STARTUP` | `true` | Apply Alembic migrations when the app starts |
 
 ### Deploy to Render
 

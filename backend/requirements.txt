@@ -8,3 +8,5 @@ sqlalchemy[asyncio]>=2.0
 aiosqlite>=0.20
 segno>=1.6
 mcp>=1.10,<2
+alembic>=1.14
+asyncpg>=0.30

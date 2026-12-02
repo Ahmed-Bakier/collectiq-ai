@@ -28,8 +28,10 @@ class Settings(BaseSettings):
     # The Sandbox merchant account is US-based.
     business_timezone: str = "America/Los_Angeles"
 
-    # Database
+    # Database (SQLite locally, PostgreSQL in production: postgresql://user:pass@host:5432/db)
     database_url: str = "sqlite:///./collectiq.db"
+    # Apply Alembic migrations when the app starts (single-instance deployments).
+    database_migrate_on_startup: bool = True
 
     # PayPal - only Sandbox is allowed during the hackathon.
     # Enabling live mode must be an explicit, reviewed change.
