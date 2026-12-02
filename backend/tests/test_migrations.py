@@ -11,7 +11,7 @@ from sqlalchemy import create_engine, inspect, text
 from app import main as main_module
 from app.core.config import get_settings
 from app.db.base import Base
-from app.db.session import BASELINE_REVISION, run_migrations
+from app.db.session import BASELINE_REVISION, alembic_config, run_migrations
 
 
 def sqlite_url(path: Path) -> str:
@@ -25,6 +25,20 @@ def current_revision(path: Path) -> str | None:
             return MigrationContext.configure(connection).get_current_revision()
     finally:
         engine.dispose()
+
+
+def create_pre_alembic_database(path: Path, *, keep_empty_version_table: bool = False) -> None:
+    """A database as the app created it before Alembic: the baseline tables, no recorded revision."""
+    from alembic import command
+
+    command.upgrade(alembic_config(sqlite_url(path)), BASELINE_REVISION)
+    engine = create_engine(sqlite_url(path))
+    with engine.begin() as connection:
+        if keep_empty_version_table:
+            connection.execute(text("DELETE FROM alembic_version"))
+        else:
+            connection.execute(text("DROP TABLE alembic_version"))
+    engine.dispose()
 
 
 def schema_differences(path: Path) -> list[object]:
@@ -48,8 +62,8 @@ def test_migrations_match_the_models(tmp_path: Path) -> None:
 
 def test_database_created_before_migrations_is_stamped_not_recreated(tmp_path: Path) -> None:
     database = tmp_path / "legacy.db"
+    create_pre_alembic_database(database)
     engine = create_engine(sqlite_url(database))
-    Base.metadata.create_all(engine)  # How the app created tables before Alembic.
     with engine.begin() as connection:
         connection.execute(text("INSERT INTO autopilot_settings (id, enabled, auto_approve_enabled, "
                                 "auto_approve_max_amount, updated_at) VALUES (1, 1, 0, '500.00', '2026-11-01')"))
@@ -62,19 +76,16 @@ def test_database_created_before_migrations_is_stamped_not_recreated(tmp_path: P
     assert current_revision(database) >= BASELINE_REVISION
     engine = create_engine(sqlite_url(database))
     with engine.connect() as connection:
-        rows = connection.execute(text("SELECT COUNT(*) FROM autopilot_settings")).scalar_one()
+        workspaces = connection.execute(text("SELECT workspace_id FROM autopilot_settings")).scalars().all()
     engine.dispose()
-    assert rows == 1  # Existing data kept.
+    assert workspaces == ["default"]  # Existing data kept and moved to the default workspace.
+    assert schema_differences(database) == []
 
 
 def test_empty_version_table_is_treated_as_no_history(tmp_path: Path) -> None:
     """`alembic check` on a pre-Alembic database leaves an empty alembic_version table behind."""
     database = tmp_path / "checked.db"
-    engine = create_engine(sqlite_url(database))
-    Base.metadata.create_all(engine)
-    with engine.begin() as connection:
-        connection.execute(text("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)"))
-    engine.dispose()
+    create_pre_alembic_database(database, keep_empty_version_table=True)
 
     run_migrations(sqlite_url(database))
 

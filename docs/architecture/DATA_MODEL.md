@@ -23,6 +23,17 @@ Rules:
 ## Decisions
 - SQLite locally (`sqlite:///./collectiq.db`, async via aiosqlite); PostgreSQL URLs are
   mapped to asyncpg for deployment.
-- Tables are created at startup with `create_all`. Alembic migrations are DEFERRED until
-  after the hackathon MVP (no production data yet).
+- Schema changes are Alembic migrations (`backend/migrations/`), applied on startup.
 - All timestamps are stored and returned as UTC.
+
+## Workspaces (multi-tenancy)
+- `workspaces`: one row per customer business (`id`, `name`, `clerk_org_id`,
+  `uses_platform_paypal`, `created_at`).
+- `agent_runs`, `actions`, `audit_events` and `autopilot_settings` carry `workspace_id`
+  (`WorkspaceScoped` in `app/db/tenancy.py`). `autopilot_settings` has one row per workspace.
+- `webhook_events` is global: PayPal event IDs are unique across workspaces.
+- Isolation is automatic: each session carries its workspace (`session.info`); every
+  SELECT/UPDATE/DELETE on a scoped table is filtered to it and every new row is stamped
+  with it. A session without a workspace raises `WorkspaceScopeError` (fail closed).
+- Data created before workspaces existed belongs to the `default` workspace, which is
+  the only one allowed to use the PayPal app configured in the environment.

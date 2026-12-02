@@ -5,11 +5,16 @@ import logging
 from collections.abc import AsyncIterator
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 
+from app.api.workspace import get_workspace_id
 from app.core.config import get_settings
 from app.db.base import Base
+from app.db.tenancy import DEFAULT_WORKSPACE_ID, workspace_info
+from app.db.types import utc_now
 
 logger = logging.getLogger(__name__)
 
@@ -49,10 +54,32 @@ def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
     return async_sessionmaker(get_engine(), expire_on_commit=False)
 
 
-async def get_session() -> AsyncIterator[AsyncSession]:
-    """FastAPI dependency: one session per request."""
-    async with get_sessionmaker()() as session:
+def workspace_session(workspace_id: str) -> AsyncSession:
+    """A session whose queries and new rows are limited to one workspace."""
+    return get_sessionmaker()(info=workspace_info(workspace_id))
+
+
+async def get_session(workspace_id: Annotated[str, Depends(get_workspace_id)]) -> AsyncIterator[AsyncSession]:
+    """FastAPI dependency: one session per request, bound to the request's workspace."""
+    async with workspace_session(workspace_id) as session:
         yield session
+
+
+async def ensure_default_workspace(engine: AsyncEngine) -> None:
+    """Create the default workspace (it owns the data from before workspaces existed)."""
+    from app.db.models import WorkspaceRecord
+
+    async with async_sessionmaker(engine)() as session:
+        if await session.get(WorkspaceRecord, DEFAULT_WORKSPACE_ID) is None:
+            session.add(
+                WorkspaceRecord(
+                    id=DEFAULT_WORKSPACE_ID,
+                    name="Default workspace",
+                    uses_platform_paypal=True,
+                    created_at=utc_now(),
+                )
+            )
+            await session.commit()
 
 
 async def init_db(engine: AsyncEngine | None = None) -> None:
@@ -66,6 +93,7 @@ async def init_db(engine: AsyncEngine | None = None) -> None:
     if engine is not None:
         async with engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
+        await ensure_default_workspace(engine)
         return
 
     if not get_settings().database_migrate_on_startup:

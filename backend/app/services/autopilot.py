@@ -49,7 +49,6 @@ from app.services.invoices import InvoiceService, to_invoice_summary
 
 logger = logging.getLogger(__name__)
 
-SETTINGS_ID = 1
 REMINDER_COOLDOWN = timedelta(days=3)
 MAX_AUTO_ACTIONS_PER_RUN = 5
 
@@ -105,10 +104,10 @@ def fallback_message(item: AnalyzedInvoice, action_type: ProposedActionType, ton
 # ---------- Settings ----------
 
 async def get_settings_record(session: AsyncSession) -> AutopilotSettingsRecord:
-    record = await session.get(AutopilotSettingsRecord, SETTINGS_ID)
+    """The workspace's autopilot policy (the session is scoped to one workspace)."""
+    record = (await session.execute(select(AutopilotSettingsRecord).limit(1))).scalar_one_or_none()
     if record is None:
         record = AutopilotSettingsRecord(
-            id=SETTINGS_ID,
             enabled=True,
             auto_approve_enabled=False,
             auto_approve_max_amount="500.00",
@@ -392,8 +391,10 @@ class AutopilotService:
 # ---------- Background schedule ----------
 
 async def run_scheduled_autopilot() -> None:
+    """Run the autopilot once for every workspace that can reach PayPal."""
     from app.agent.dependencies import get_optional_llm
-    from app.db.session import get_sessionmaker
+    from app.db.models import WorkspaceRecord
+    from app.db.session import get_sessionmaker, workspace_session
     from app.integrations.paypal.dependencies import get_paypal_client
 
     app_settings = get_settings()
@@ -402,14 +403,22 @@ async def run_scheduled_autopilot() -> None:
     today = datetime.now(ZoneInfo(app_settings.business_timezone)).date()
 
     async with get_sessionmaker()() as session:
-        service = AutopilotService(
-            session, InvoiceService(api), api, get_optional_llm(), today, app_settings.business_timezone
+        workspace_ids = list(
+            (await session.execute(
+                select(WorkspaceRecord.id).where(WorkspaceRecord.uses_platform_paypal.is_(True))
+            )).scalars()
         )
-        try:
-            result = await service.run(trigger="scheduled")
-            logger.info("Scheduled autopilot: %s", result.summary)
-        except ConflictError as exc:
-            logger.info("Scheduled autopilot skipped: %s", exc.message)
+
+    for workspace_id in workspace_ids:
+        async with workspace_session(workspace_id) as session:
+            service = AutopilotService(
+                session, InvoiceService(api), api, get_optional_llm(), today, app_settings.business_timezone
+            )
+            try:
+                result = await service.run(trigger="scheduled")
+                logger.info("Scheduled autopilot (%s): %s", workspace_id, result.summary)
+            except ConflictError as exc:
+                logger.info("Scheduled autopilot skipped (%s): %s", workspace_id, exc.message)
 
 
 async def autopilot_scheduler(interval_minutes: int) -> None:
