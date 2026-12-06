@@ -3,6 +3,7 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.agent.llm import LLMError, LLMNotConfiguredError, LLMRateLimitError
@@ -68,7 +69,22 @@ async def handle_llm_error(request: Request, exc: Exception) -> JSONResponse:
     return _error_response(502, "ai_error", "The AI provider returned an error.")
 
 
+async def handle_validation_error(request: Request, exc: Exception) -> JSONResponse:
+    """FastAPI's 422 response without the submitted values.
+
+    The default response echoes each invalid value back ("input"), which would copy a
+    mistyped secret into responses and anything that records them.
+    """
+    assert isinstance(exc, RequestValidationError)
+    errors = [
+        {"loc": list(error.get("loc", ())), "msg": error.get("msg", "Invalid value."), "type": error.get("type", "")}
+        for error in exc.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": errors})
+
+
 def register_exception_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(RequestValidationError, handle_validation_error)
     app.add_exception_handler(AppError, handle_app_error)
     app.add_exception_handler(PayPalError, handle_paypal_error)
     app.add_exception_handler(LLMError, handle_llm_error)

@@ -28,8 +28,10 @@ class Settings(BaseSettings):
     # The Sandbox merchant account is US-based.
     business_timezone: str = "America/Los_Angeles"
 
-    # Database
+    # Database (SQLite locally, PostgreSQL in production: postgresql://user:pass@host:5432/db)
     database_url: str = "sqlite:///./collectiq.db"
+    # Apply Alembic migrations when the app starts (single-instance deployments).
+    database_migrate_on_startup: bool = True
 
     # PayPal - only Sandbox is allowed during the hackathon.
     # Enabling live mode must be an explicit, reviewed change.
@@ -46,6 +48,21 @@ class Settings(BaseSettings):
 
     # Bearer token required by the MCP server at /mcp/ (empty = MCP server disabled).
     mcp_api_token: SecretStr = SecretStr("")
+
+    # Sign-in (Clerk). Without a secret key, sign-in is off: allowed only outside production,
+    # where every request uses the default workspace.
+    clerk_secret_key: SecretStr = SecretStr("")
+    # Comma-separated origins allowed to use session tokens (the frontend). Empty = FRONTEND_ORIGIN.
+    clerk_authorized_parties: str = ""
+    # Optional PEM public key (Clerk Dashboard > API keys > JWKS public key) for verifying
+    # tokens without a network call. Empty = fetch Clerk's JWKS (cached).
+    clerk_jwt_key: str = ""
+    # The Clerk organization that takes over the default workspace (existing data + env PayPal app).
+    clerk_default_workspace_org_id: str = ""
+
+    # Encrypts credentials that workspaces save (their PayPal app secret). Comma-separated
+    # Fernet keys: the first encrypts, all of them decrypt (add a new key first to rotate).
+    credentials_encryption_keys: SecretStr = SecretStr("")
 
     # AI provider (any OpenAI-compatible Chat Completions API).
     llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"

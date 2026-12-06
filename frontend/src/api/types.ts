@@ -73,6 +73,26 @@ export interface PayPalStatus {
   app_id: string | null;
   checked_at: string;
   error: string | null;
+  workspace_connected: boolean;
+  // Whose PayPal app the workspace uses: its own, or the one configured on the server.
+  source: "workspace" | "platform" | null;
+}
+
+/** The workspace's own PayPal app. The secret is never sent back to the browser. */
+export interface PayPalConnection {
+  connected: boolean;
+  environment: string;
+  client_id_hint: string | null;
+  app_id: string | null;
+  connected_at: string | null;
+  updated_at: string | null;
+  platform_available: boolean;
+  can_manage: boolean;
+}
+
+export interface ConnectPayPalRequest {
+  client_id: string;
+  client_secret: string;
 }
 
 export type ProposedActionType = "send_invoice" | "send_reminder";

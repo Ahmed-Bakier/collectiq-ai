@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { errorMessage } from "../../api/client";
+import { errorMessage, needsPayPalConnection } from "../../api/client";
 import { useAutopilotSettings, useInsights } from "../../api/hooks";
 import type { CashFlowForecast, ClientInsight } from "../../api/types";
 import { formatDateTime, formatMoney } from "../../lib/format";
@@ -13,6 +13,11 @@ const LINK = "text-xs font-medium text-brand hover:underline";
 /** Dashboard section: 30-day forecast, clients to watch and autopilot status. */
 export function InsightsSection() {
   const insights = useInsights();
+
+  // The page shows one "Connect PayPal" prompt; this section has nothing to add.
+  if (needsPayPalConnection(insights.error)) {
+    return null;
+  }
 
   return (
     <div className="mt-6 grid gap-6 lg:grid-cols-5">

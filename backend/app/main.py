@@ -6,12 +6,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import register_exception_handlers
 from app.api.frontend import mount_frontend
 from app.api.rate_limit import ai_rate_limit_middleware
+from app.api.workspace import get_workspace_id
 from app.api.routes import (
     actions,
     agent,
@@ -65,8 +66,12 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
 
+    # Public: health checks and PayPal webhooks (verified by PayPal's signature instead).
+    for router in (health.router, webhooks.router):
+        app.include_router(router, prefix="/api")
+
+    # Everything else needs a signed-in user in a workspace.
     for router in (
-        health.router,
         integrations.router,
         invoices.router,
         payment_links.router,
@@ -76,9 +81,8 @@ def create_app() -> FastAPI:
         autopilot.router,
         insights.router,
         safety.router,
-        webhooks.router,
     ):
-        app.include_router(router, prefix="/api")
+        app.include_router(router, prefix="/api", dependencies=[Depends(get_workspace_id)])
 
     # MCP server for other AI agents (read + propose only), behind a bearer token.
     app.mount("/mcp", BearerTokenAuth(mcp_app))

@@ -242,6 +242,32 @@ LLM_FALLBACK_MODEL=gemini-3.5-flash # optional
 
 `backend/.env` is git-ignored. Never commit real credentials.
 
+**Sign-in (optional locally).** Without Clerk keys, sign-in is off and everything runs in one default workspace — fine for local development. To turn it on, create an application at [clerk.com](https://clerk.com) with **Organizations** enabled (each organization is a workspace), then set:
+
+```env
+# backend/.env
+CLERK_SECRET_KEY=sk_test_...
+CLERK_DEFAULT_WORKSPACE_ORG_ID=org_...   # this organization keeps the existing data and the PayPal app above
+
+# frontend/.env.local
+VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
+```
+
+In production (`APP_ENV=production`) the API refuses all requests until `CLERK_SECRET_KEY` is set.
+
+**Each workspace connects its own PayPal app.** Workspace admins open **Integrations → Your PayPal account** and paste the Client ID and Secret of a PayPal Sandbox app. CollectIQ checks them with PayPal (including the Invoicing scope) before saving, stores the Secret encrypted, and never sends it back to the browser. Only the default workspace may fall back to the PayPal app in `backend/.env`. Encryption needs a key:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+```env
+# backend/.env — keep this key safe: without it, saved PayPal secrets cannot be read.
+CREDENTIALS_ENCRYPTION_KEYS=...
+```
+
+To rotate, put the new key first and keep the old one after a comma (`new,old`); later remove the old key.
+
 ### 3. Backend
 
 ```bash
@@ -252,6 +278,14 @@ pip install -r requirements.txt
 python scripts/check_paypal_scopes.py   # verifies credentials and the invoicing scope
 python scripts/check_llm.py             # verifies the AI provider
 python -m uvicorn app.main:app --reload --reload-dir app --port 8000
+```
+
+The database schema is managed with **Alembic** and applied automatically when the backend starts (SQLite locally, PostgreSQL in production). To manage it by hand:
+
+```bash
+alembic upgrade head                                  # apply all migrations
+alembic revision --autogenerate -m "add something"    # after changing app/db/models.py
+alembic check                                         # fails if the models and migrations differ
 ```
 
 ### 4. Frontend (second terminal)
@@ -327,7 +361,8 @@ Open **http://localhost:8000**: the backend serves the built React app, the API 
 | `AI_RATE_LIMIT_PER_HOUR` | `0` | AI requests per visitor per hour (0 = unlimited) |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | Allowed CORS origin |
 | `FRONTEND_DIST_DIR` | none | Built frontend served by the backend (set in Docker) |
-| `DATABASE_URL` | `sqlite:///./collectiq.db` | Local database |
+| `DATABASE_URL` | `sqlite:///./collectiq.db` | SQLite locally; PostgreSQL in production (`postgresql://user:pass@host:5432/db`) |
+| `DATABASE_MIGRATE_ON_STARTUP` | `true` | Apply Alembic migrations when the app starts |
 
 ### Deploy to Render
 

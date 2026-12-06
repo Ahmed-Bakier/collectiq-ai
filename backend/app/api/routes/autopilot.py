@@ -10,9 +10,8 @@ from app.agent.dependencies import get_optional_llm
 from app.agent.llm import LLM
 from app.api.dependencies import get_invoice_service, get_today
 from app.core.config import get_settings
-from app.db.session import get_session
+from app.api.workspace import get_session, get_workspace_paypal_client
 from app.integrations.paypal.client import PayPalClient
-from app.integrations.paypal.dependencies import get_paypal_client
 from app.integrations.paypal.invoices import PayPalInvoicesAPI
 from app.schemas.autopilot import AutopilotRunResponse, AutopilotSettingsResponse, AutopilotSettingsUpdate
 from app.services.autopilot import AutopilotService, get_settings_record, settings_response, update_settings
@@ -38,7 +37,7 @@ async def update_autopilot_settings(body: AutopilotSettingsUpdate, session: Sess
 async def run_autopilot(
     session: Session,
     service: Annotated[InvoiceService, Depends(get_invoice_service)],
-    client: Annotated[PayPalClient, Depends(get_paypal_client)],
+    client: Annotated[PayPalClient, Depends(get_workspace_paypal_client)],
     llm: Annotated[LLM | None, Depends(get_optional_llm)],
     today: Annotated[date, Depends(get_today)],
 ) -> AutopilotRunResponse:

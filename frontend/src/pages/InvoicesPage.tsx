@@ -8,10 +8,10 @@ import {
 } from "ag-grid-community";
 import { AgGridProvider, AgGridReact } from "ag-grid-react";
 import { Download, Search, Sparkles } from "lucide-react";
-import { errorMessage } from "../api/client";
 import { useInvoiceAnalysis } from "../api/hooks";
 import type { AnalyzedInvoice } from "../api/types";
-import { ErrorState, LoadingState, PageHeader, PriorityBadge, StateBadge } from "../components/common/ui";
+import { LoadingState, PageHeader, PriorityBadge, StateBadge } from "../components/common/ui";
+import { QueryError } from "../components/common/QueryError";
 import { clientName, formatDate, formatMoney } from "../lib/format";
 
 // AG Grid Community (MIT) with all community features.
@@ -214,7 +214,7 @@ export function InvoicesPage() {
       </div>
 
       {analysis.isPending && <LoadingState label="Loading invoices from PayPal…" />}
-      {analysis.isError && <ErrorState message={errorMessage(analysis.error)} onRetry={() => analysis.refetch()} />}
+      {analysis.isError && <QueryError error={analysis.error} onRetry={() => analysis.refetch()} />}
       {analysis.data && (
         <AgGridProvider modules={GRID_MODULES}>
           <AgGridReact<AnalyzedInvoice>

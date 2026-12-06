@@ -27,6 +27,11 @@ class AccessToken:
     value: str
     expires_at: float  # time.monotonic() based
     app_id: str | None = None
+    # Space-separated scopes PayPal granted to the app (empty if not returned).
+    scope: str = ""
+
+    def has_invoicing_scope(self) -> bool:
+        return any("invoicing" in granted for granted in self.scope.split())
 
     def is_valid(self) -> bool:
         return time.monotonic() < self.expires_at - EXPIRY_SAFETY_MARGIN_SECONDS
@@ -112,4 +117,5 @@ class PayPalTokenProvider:
             value=access_token,
             expires_at=time.monotonic() + expires_in,
             app_id=payload.get("app_id"),
+            scope=scope if isinstance(scope := payload.get("scope"), str) else "",
         )

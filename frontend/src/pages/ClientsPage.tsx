@@ -1,9 +1,9 @@
 import { useNavigate } from "react-router";
 import { MessageSquare } from "lucide-react";
-import { errorMessage } from "../api/client";
 import { useInsights } from "../api/hooks";
 import type { ClientInsight } from "../api/types";
-import { Card, EmptyState, ErrorState, LoadingState, PageHeader } from "../components/common/ui";
+import { Card, EmptyState, LoadingState, PageHeader } from "../components/common/ui";
+import { QueryError } from "../components/common/QueryError";
 import { RiskBadge } from "../components/insights/RiskBadge";
 import { formatDate, formatMoney } from "../lib/format";
 
@@ -28,7 +28,7 @@ export function ClientsPage() {
       />
 
       {insights.isPending && <LoadingState label="Reading payment history from PayPal…" />}
-      {insights.isError && <ErrorState message={errorMessage(insights.error)} onRetry={() => insights.refetch()} />}
+      {insights.isError && <QueryError error={insights.error} onRetry={() => insights.refetch()} />}
       {insights.data &&
         (insights.data.clients.length === 0 ? (
           <Card>

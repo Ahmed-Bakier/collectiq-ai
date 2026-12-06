@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.message_guard import check_message
-from app.db.session import get_session
+from app.api.workspace import get_session
 from app.schemas.safety import MessageCheckRequest, MessageCheckResponse, SafetyReport
 from app.services.safety import build_safety_report
 

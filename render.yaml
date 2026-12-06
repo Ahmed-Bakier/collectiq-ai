@@ -29,3 +29,13 @@ services:
         value: "30"
       - key: AUTOPILOT_INTERVAL_MINUTES
         value: "0"
+      # Sign-in (Clerk). The publishable key is also passed to the Docker build (Render sends env vars as build args).
+      - key: VITE_CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: CLERK_DEFAULT_WORKSPACE_ORG_ID
+        sync: false
+      # Encrypts each workspace's saved PayPal Secret (see .env.example). Set it once; keep a copy safe.
+      - key: CREDENTIALS_ENCRYPTION_KEYS
+        sync: false

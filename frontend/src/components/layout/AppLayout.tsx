@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from "react-router";
 import { Bot, FileText, History, LayoutDashboard, Lock, Plug, ShieldCheck, Sparkles, Users, type LucideIcon } from "lucide-react";
 import { usePayPalStatus } from "../../api/hooks";
+import { AccountControls } from "../../auth/AccountControls";
 import { PaymentNotifier } from "./PaymentNotifier";
 
 interface NavItem {
@@ -54,6 +55,7 @@ export function AppLayout() {
           ))}
         </nav>
 
+        <AccountControls />
         <ConnectionFooter />
         <PaymentNotifier />
       </aside>

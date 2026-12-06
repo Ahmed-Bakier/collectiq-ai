@@ -9,9 +9,8 @@ from app.agent.dependencies import get_llm
 from app.agent.drafting import draft_client_message
 from app.agent.llm import LLM
 from app.core.exceptions import ConflictError
-from app.db.session import get_session
+from app.api.workspace import get_session, get_workspace_paypal_client
 from app.integrations.paypal.client import PayPalClient
-from app.integrations.paypal.dependencies import get_paypal_client
 from app.integrations.paypal.invoices import PayPalInvoicesAPI
 from app.schemas.actions import (
     ActionListResponse,
@@ -98,7 +97,7 @@ async def redraft_action_route(
 async def execute_action_route(
     action_id: ActionId,
     session: Session,
-    client: Annotated[PayPalClient, Depends(get_paypal_client)],
+    client: Annotated[PayPalClient, Depends(get_workspace_paypal_client)],
 ) -> ActionResponse:
     """Execute an approved action in PayPal, then verify the result."""
     return ActionResponse.model_validate(await execute_action(session, PayPalInvoicesAPI(client), action_id))
