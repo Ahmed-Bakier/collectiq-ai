@@ -34,6 +34,8 @@ class AuditEventType(StrEnum):
     AI_OUTPUT_BLOCKED = "ai_output_blocked"
     PAYMENT_RECEIVED = "payment_received"
     WEBHOOK_RECEIVED = "webhook_received"
+    PAYPAL_CONNECTED = "paypal_connected"
+    PAYPAL_DISCONNECTED = "paypal_disconnected"
 
 
 class AuditEventResponse(BaseModel):

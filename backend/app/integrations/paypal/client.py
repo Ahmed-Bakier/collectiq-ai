@@ -31,6 +31,10 @@ class PayPalClient:
     def settings(self) -> Settings:
         return self._token_provider.settings
 
+    @property
+    def token_provider(self) -> PayPalTokenProvider:
+        return self._token_provider
+
     async def get(self, path: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
         """Send an authenticated GET request and return the JSON body."""
         token = await self._token_provider.get_token()

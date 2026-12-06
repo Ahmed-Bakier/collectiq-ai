@@ -1,19 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { ArrowRight, Sparkles } from "lucide-react";
-import { errorMessage } from "../api/client";
 import { useInvoiceAnalysis } from "../api/hooks";
 import type { AnalyzedInvoice, CurrencyTotals, InvoiceAnalysisResponse, SuggestedAction } from "../api/types";
 import {
   Card,
   CardTitle,
   EmptyState,
-  ErrorState,
   LoadingState,
   PageHeader,
   PriorityBadge,
   StateBadge,
 } from "../components/common/ui";
+import { QueryError } from "../components/common/QueryError";
 import { InsightsSection } from "../components/insights/InsightsSection";
 import { clientName, formatDate, formatMoney } from "../lib/format";
 
@@ -97,7 +96,7 @@ export function DashboardPage() {
       </section>
 
       {analysis.isPending && <LoadingState label="Loading invoices from PayPal…" />}
-      {analysis.isError && <ErrorState message={errorMessage(analysis.error)} onRetry={() => analysis.refetch()} />}
+      {analysis.isError && <QueryError error={analysis.error} onRetry={() => analysis.refetch()} />}
       {analysis.data && <DashboardContent data={analysis.data} />}
     </div>
   );

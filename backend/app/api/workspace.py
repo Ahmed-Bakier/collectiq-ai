@@ -16,13 +16,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import Principal, get_principal
 from app.core.config import get_settings
-from app.core.exceptions import PayPalNotConnectedError, WorkspaceRequiredError
+from app.core.exceptions import ForbiddenError, PayPalNotConnectedError, WorkspaceRequiredError
 from app.db.models import WorkspaceRecord
 from app.db.session import get_directory_session, workspace_session
 from app.db.tenancy import DEFAULT_WORKSPACE_ID
 from app.db.types import utc_now
 from app.integrations.paypal.client import PayPalClient
-from app.integrations.paypal.dependencies import get_paypal_client
+from app.integrations.paypal.dependencies import get_paypal_client, get_paypal_client_factory
+from app.services.paypal_connections import PayPalClientFactory, PayPalConnectionService
 
 
 async def get_current_workspace(
@@ -92,20 +93,6 @@ def get_workspace_id(workspace: Annotated[WorkspaceRecord, Depends(get_current_w
     return workspace.id
 
 
-def get_workspace_paypal_client(
-    workspace: Annotated[WorkspaceRecord, Depends(get_current_workspace)],
-    client: Annotated[PayPalClient, Depends(get_paypal_client)],
-) -> PayPalClient:
-    """FastAPI dependency: the PayPal client for the current workspace.
-
-    Until each workspace connects its own PayPal account, only the default
-    workspace may use the PayPal app configured on the server.
-    """
-    if not workspace.uses_platform_paypal:
-        raise PayPalNotConnectedError("This workspace has not connected a PayPal account yet.")
-    return client
-
-
 async def get_session(workspace_id: Annotated[str, Depends(get_workspace_id)]) -> AsyncIterator[AsyncSession]:
     """FastAPI dependency: one session per request, bound to the signed-in user's workspace."""
     async with workspace_session(workspace_id) as session:
@@ -120,3 +107,32 @@ async def get_default_workspace_session() -> AsyncIterator[AsyncSession]:
     """
     async with workspace_session(DEFAULT_WORKSPACE_ID) as session:
         yield session
+
+
+ADMIN_ROLES = frozenset({"admin", "org:admin"})  # Clerk v2 tokens use "admin", v1 "org:admin".
+
+
+def require_workspace_admin(principal: Annotated[Principal, Depends(get_principal)]) -> Principal:
+    """FastAPI dependency: only workspace admins may change workspace-wide connections."""
+    if principal.local_only or principal.org_role in ADMIN_ROLES:
+        return principal
+    raise ForbiddenError("Only workspace admins can change this.")
+
+
+async def get_workspace_paypal_client(
+    workspace: Annotated[WorkspaceRecord, Depends(get_current_workspace)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    platform_client: Annotated[PayPalClient, Depends(get_paypal_client)],
+    client_factory: Annotated[PayPalClientFactory, Depends(get_paypal_client_factory)],
+) -> PayPalClient:
+    """FastAPI dependency: the PayPal client for the current workspace.
+
+    The workspace's own connected PayPal app comes first. Without one, only the default
+    workspace may use the PayPal app configured on the server.
+    """
+    connection = await PayPalConnectionService(session).get()
+    if connection is not None:
+        return client_factory(workspace.id, connection)
+    if workspace.uses_platform_paypal:
+        return platform_client
+    raise PayPalNotConnectedError("Connect your PayPal account to continue.")

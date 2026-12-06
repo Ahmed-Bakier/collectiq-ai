@@ -41,3 +41,17 @@ class PayPalNotConnectedError(ForbiddenError):
 class AuthNotConfiguredError(AppError):
     status_code = 503
     code = "auth_not_configured"
+
+
+class EncryptionNotConfiguredError(AppError):
+    status_code = 503
+    code = "encryption_not_configured"
+
+
+class PayPalCredentialsRejectedError(AppError):
+    code = "paypal_credentials_rejected"
+
+
+class PayPalReconnectRequiredError(AppError):
+    status_code = 409
+    code = "paypal_reconnect_required"
