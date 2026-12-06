@@ -34,6 +34,8 @@ const EVENT_LABELS: Record<string, string> = {
   ai_output_blocked: "AI message blocked",
   payment_received: "Payment received",
   webhook_received: "PayPal event",
+  paypal_connected: "PayPal connected",
+  paypal_disconnected: "PayPal disconnected",
 };
 
 const EVENT_TONES: Record<string, string> = {

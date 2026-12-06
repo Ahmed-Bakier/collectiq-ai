@@ -253,7 +253,20 @@ CLERK_DEFAULT_WORKSPACE_ORG_ID=org_...   # this organization keeps the existing 
 VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
 ```
 
-In production (`APP_ENV=production`) the API refuses all requests until `CLERK_SECRET_KEY` is set. Until per-workspace PayPal connections ship, only the default workspace can use the PayPal app configured on the server.
+In production (`APP_ENV=production`) the API refuses all requests until `CLERK_SECRET_KEY` is set.
+
+**Each workspace connects its own PayPal app.** Workspace admins open **Integrations → Your PayPal account** and paste the Client ID and Secret of a PayPal Sandbox app. CollectIQ checks them with PayPal (including the Invoicing scope) before saving, stores the Secret encrypted, and never sends it back to the browser. Only the default workspace may fall back to the PayPal app in `backend/.env`. Encryption needs a key:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+```env
+# backend/.env — keep this key safe: without it, saved PayPal secrets cannot be read.
+CREDENTIALS_ENCRYPTION_KEYS=...
+```
+
+To rotate, put the new key first and keep the old one after a comma (`new,old`); later remove the old key.
 
 ### 3. Backend
 

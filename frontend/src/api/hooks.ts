@@ -8,10 +8,12 @@ import type {
   AutopilotSettingsUpdate,
   ApprovalStatus,
   AuditEvent,
+  ConnectPayPalRequest,
   InsightsResponse,
   InvoiceAnalysisResponse,
   MessageCheckResult,
   PaymentLinkResponse,
+  PayPalConnection,
   PayPalStatus,
   SafetyReport,
 } from "./types";
@@ -29,6 +31,34 @@ export function usePayPalStatus() {
     queryKey: ["paypal-status"],
     queryFn: () => apiFetch<PayPalStatus>("/integrations/paypal/status"),
     refetchInterval: 60_000,
+  });
+}
+
+export function usePayPalConnection() {
+  return useQuery({
+    queryKey: ["paypal-connection"],
+    queryFn: () => apiFetch<PayPalConnection>("/integrations/paypal/connection"),
+  });
+}
+
+// Connecting or disconnecting PayPal changes every PayPal-backed view: refresh them all.
+export function useConnectPayPal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (credentials: ConnectPayPalRequest) =>
+      apiFetch<PayPalConnection>("/integrations/paypal/connection", {
+        method: "PUT",
+        body: JSON.stringify(credentials),
+      }),
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}
+
+export function useDisconnectPayPal() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch<void>("/integrations/paypal/connection", { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries(),
   });
 }
 

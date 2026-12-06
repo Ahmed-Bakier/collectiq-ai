@@ -36,3 +36,6 @@ services:
         sync: false
       - key: CLERK_DEFAULT_WORKSPACE_ORG_ID
         sync: false
+      # Encrypts each workspace's saved PayPal Secret (see .env.example). Set it once; keep a copy safe.
+      - key: CREDENTIALS_ENCRYPTION_KEYS
+        sync: false

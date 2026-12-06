@@ -66,9 +66,19 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
     );
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
   return (await response.json()) as T;
 }
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Unexpected error.";
+}
+
+/** True when the request failed because this workspace must (re)connect its PayPal account. */
+export function needsPayPalConnection(error: unknown): boolean {
+  return (
+    error instanceof ApiError && (error.code === "paypal_not_connected" || error.code === "paypal_reconnect_required")
+  );
 }

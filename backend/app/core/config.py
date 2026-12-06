@@ -60,6 +60,10 @@ class Settings(BaseSettings):
     # The Clerk organization that takes over the default workspace (existing data + env PayPal app).
     clerk_default_workspace_org_id: str = ""
 
+    # Encrypts credentials that workspaces save (their PayPal app secret). Comma-separated
+    # Fernet keys: the first encrypts, all of them decrypt (add a new key first to rotate).
+    credentials_encryption_keys: SecretStr = SecretStr("")
+
     # AI provider (any OpenAI-compatible Chat Completions API).
     llm_base_url: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
     llm_model: str = "gemini-3.6-flash"

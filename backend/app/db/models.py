@@ -109,6 +109,26 @@ class AutopilotSettingsRecord(WorkspaceScoped, Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
 
 
+class PayPalConnectionRecord(WorkspaceScoped, Base):
+    """The workspace's own PayPal REST app: one row per workspace.
+
+    The secret is stored encrypted (app/core/crypto.py) and never leaves the server.
+    """
+
+    __tablename__ = "paypal_connections"
+    __table_args__ = (UniqueConstraint("workspace_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    environment: Mapped[str] = mapped_column(String(16), default="sandbox")
+    client_id: Mapped[str] = mapped_column(String(255))
+    client_secret_encrypted: Mapped[str] = mapped_column(Text)
+    # From PayPal's token response; safe to display.
+    app_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    connected_by: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+
+
 class WebhookEventRecord(Base):
     """PayPal webhook events already processed (idempotency: each event is handled once).
 

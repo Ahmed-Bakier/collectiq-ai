@@ -27,6 +27,7 @@ from app.core.config import get_settings
 from app.core.exceptions import ConflictError
 from app.db.models import ActionRecord, AutopilotSettingsRecord
 from app.db.types import utc_now
+from app.integrations.paypal.client import PayPalClient
 from app.integrations.paypal.invoices import PayPalInvoicesAPI
 from app.schemas.actions import ActionResponse, ApprovalStatus, ExecutionStatus, MessageTone
 from app.schemas.agent import AgentRunResponse, AgentRunStatus, ProposedAction, ProposedActionType
@@ -391,25 +392,42 @@ class AutopilotService:
 # ---------- Background schedule ----------
 
 async def run_scheduled_autopilot() -> None:
-    """Run the autopilot once for every workspace that can reach PayPal."""
+    """Run the autopilot once for every workspace that can reach PayPal.
+
+    A workspace uses its own connected PayPal app; without one, only workspaces allowed
+    to use the server's PayPal app run.
+    """
     from app.agent.dependencies import get_optional_llm
-    from app.db.models import WorkspaceRecord
+    from app.core.exceptions import PayPalReconnectRequiredError
+    from app.db.models import PayPalConnectionRecord, WorkspaceRecord
     from app.db.session import get_sessionmaker, workspace_session
+    from app.db.tenancy import ALL_WORKSPACES
     from app.integrations.paypal.dependencies import get_paypal_client
+    from app.services.paypal_connections import build_workspace_paypal_client
 
     app_settings = get_settings()
-    client = get_paypal_client()
-    api = PayPalInvoicesAPI(client)
     today = datetime.now(ZoneInfo(app_settings.business_timezone)).date()
 
-    async with get_sessionmaker()() as session:
-        workspace_ids = list(
+    # Listing every workspace is the one place that reads across workspaces.
+    async with get_sessionmaker()(info={ALL_WORKSPACES: True}) as session:
+        connections = list((await session.execute(select(PayPalConnectionRecord))).scalars())
+        platform_ids = list(
             (await session.execute(
                 select(WorkspaceRecord.id).where(WorkspaceRecord.uses_platform_paypal.is_(True))
             )).scalars()
         )
 
-    for workspace_id in workspace_ids:
+    clients: dict[str, PayPalClient] = {}
+    for connection in connections:
+        try:
+            clients[connection.workspace_id] = build_workspace_paypal_client(connection.workspace_id, connection)
+        except PayPalReconnectRequiredError:
+            logger.warning("Scheduled autopilot skipped (%s): PayPal must be connected again.", connection.workspace_id)
+    for workspace_id in platform_ids:
+        clients.setdefault(workspace_id, get_paypal_client())
+
+    for workspace_id, client in clients.items():
+        api = PayPalInvoicesAPI(client)
         async with workspace_session(workspace_id) as session:
             service = AutopilotService(
                 session, InvoiceService(api), api, get_optional_llm(), today, app_settings.business_timezone
@@ -419,6 +437,8 @@ async def run_scheduled_autopilot() -> None:
                 logger.info("Scheduled autopilot (%s): %s", workspace_id, result.summary)
             except ConflictError as exc:
                 logger.info("Scheduled autopilot skipped (%s): %s", workspace_id, exc.message)
+            except Exception:  # noqa: BLE001 - one workspace's failure must not stop the others
+                logger.exception("Scheduled autopilot failed (%s).", workspace_id)
 
 
 async def autopilot_scheduler(interval_minutes: int) -> None:
