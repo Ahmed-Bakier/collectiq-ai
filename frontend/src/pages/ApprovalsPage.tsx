@@ -25,15 +25,15 @@ export function ApprovalsPage() {
         description="Every PayPal action proposed by the agent waits here for your decision. The backend enforces each rule."
       />
 
-      <div role="group" aria-label="Filter actions" className="mb-4 inline-flex rounded-lg border border-slate-200 bg-white p-1">
+      <div role="group" aria-label="Filter actions" className="mb-4 inline-flex rounded-lg border border-neutral-200 bg-white p-1">
         {FILTERS.map((option) => (
           <button
             key={option.value}
             type="button"
             aria-pressed={filter === option.value}
             onClick={() => setFilter(option.value)}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
-              filter === option.value ? "bg-navy text-white" : "text-muted hover:text-ink"
+            className={`rounded-md px-3 py-1.5 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+              filter === option.value ? "bg-inverse text-white" : "text-muted hover:text-ink"
             }`}
           >
             {option.label}
@@ -51,7 +51,7 @@ export function ApprovalsPage() {
               description="Ask the AI Assistant to analyze your invoices. Its proposals appear here for approval."
             />
             <div className="pb-6 text-center">
-              <Link to="/assistant" className="text-sm font-medium text-brand hover:underline">
+              <Link to="/assistant" className="text-sm font-medium text-brand-ink hover:underline">
                 Open AI Assistant
               </Link>
             </div>

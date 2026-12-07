@@ -1,18 +1,47 @@
 @import "tailwindcss";
 
-/* CollectIQ design tokens */
+/*
+ * Owlvoice design tokens (light theme).
+ * Rules from the brand book:
+ * - Orange (brand) is a fill. Text on orange uses on-brand (dark ink), never white.
+ * - Orange text on light surfaces uses brand-ink.
+ * - Violet (ai) marks AI work only: AI icons, AI drafts, agent activity.
+ */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-navy: #14263d;
-  --color-brand: #2563eb;
-  --color-accent: #0d9488;
-  --color-surface: #f8fafc;
-  --color-ink: #172b4d;
-  --color-muted: #64748b;
-  --color-warning: #d97706;
-  --color-danger: #dc2626;
-  --color-success: #16a34a;
+  /* Brand */
+  --color-brand: #ff754a;
+  --color-brand-hover: #e8572c;
+  --color-brand-soft: #ffe4da;
+  --color-brand-ink: #b03f1c;
+  --color-on-brand: #121212;
+
+  /* Text and surfaces */
+  --color-ink: #121212;
+  --color-muted: #6b6b6b;
+  --color-inverse: #121212;
+  --color-surface: #ededed;
+  --color-card: #fdfdfd;
+  --color-subtle: #f3f3f3;
+  --color-line: #e2e2e2;
+  --color-focus: #b03f1c;
+
+  /* Status: base colors for text and dots, soft/ink pairs for badges */
+  --color-success: #1e7f34;
+  --color-success-soft: #b2ffa3;
+  --color-success-ink: #003d00;
+  --color-warning: #8f6a00;
+  --color-warning-soft: #fdf1a1;
+  --color-warning-ink: #3f3200;
+  --color-danger: #d13d3a;
+  --color-danger-soft: #ffe0e0;
+  --color-danger-ink: #a3201b;
+
+  /* AI */
+  --color-ai: #8a78cc;
+  --color-ai-soft: #ece8ff;
+  --color-ai-ink: #5b47a8;
 }
 
 html {

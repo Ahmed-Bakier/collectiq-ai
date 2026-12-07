@@ -1,4 +1,4 @@
-// Minimal typed API client. All requests go to the CollectIQ backend (/api),
+// Minimal typed API client. All requests go to the Owlvoice backend (/api),
 // never directly to PayPal or the AI provider.
 
 import { getToken } from "@clerk/react";
@@ -48,7 +48,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   try {
     response = await fetch(`/api${path}`, { ...init, headers });
   } catch {
-    throw new ApiError(0, "network_error", "Cannot reach the CollectIQ server. Is the backend running?");
+    throw new ApiError(0, "network_error", "Cannot reach the Owlvoice server. Is the backend running?");
   }
 
   if (!response.ok) {

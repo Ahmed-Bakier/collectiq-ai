@@ -3,12 +3,12 @@ import { CircleAlert, Inbox, LoaderCircle } from "lucide-react";
 import type { CollectionState, PriorityLevel } from "../../api/types";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-slate-200 bg-white shadow-sm ${className}`}>{children}</section>;
+  return <section className={`rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(18,18,18,0.04)] ${className}`}>{children}</section>;
 }
 
 export function CardTitle({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+    <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
       <div>
         <h2 className="text-sm font-semibold text-ink">{title}</h2>
         {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
@@ -63,7 +63,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 export function EmptyState({ title, description }: { title: string; description?: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
-      <Inbox className="size-6 text-slate-300" aria-hidden />
+      <Inbox className="size-6 text-neutral-300" aria-hidden />
       <p className="text-sm font-medium text-ink">{title}</p>
       {description && <p className="max-w-sm text-xs text-muted">{description}</p>}
     </div>
@@ -73,15 +73,15 @@ export function EmptyState({ title, description }: { title: string; description?
 const BADGE = "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset";
 
 const STATE_STYLES: Record<CollectionState, { label: string; className: string }> = {
-  overdue: { label: "Overdue", className: "bg-danger/10 text-danger ring-danger/20" },
-  due_today: { label: "Due today", className: "bg-warning/10 text-warning ring-warning/25" },
-  due_soon: { label: "Due soon", className: "bg-warning/10 text-warning ring-warning/25" },
-  not_due: { label: "Not due", className: "bg-slate-100 text-slate-600 ring-slate-200" },
-  no_due_date: { label: "No due date", className: "bg-slate-100 text-slate-600 ring-slate-200" },
-  draft: { label: "Draft", className: "bg-brand/10 text-brand ring-brand/20" },
-  pending: { label: "Payment pending", className: "bg-slate-100 text-slate-600 ring-slate-200" },
-  closed: { label: "Closed", className: "bg-success/10 text-success ring-success/20" },
-  unknown: { label: "Needs review", className: "bg-slate-100 text-slate-600 ring-slate-200" },
+  overdue: { label: "Overdue", className: "bg-danger-soft text-danger-ink ring-danger/20" },
+  due_today: { label: "Due today", className: "bg-warning-soft text-warning-ink ring-warning/20" },
+  due_soon: { label: "Due soon", className: "bg-warning-soft text-warning-ink ring-warning/20" },
+  not_due: { label: "Not due", className: "bg-neutral-100 text-neutral-600 ring-neutral-200" },
+  no_due_date: { label: "No due date", className: "bg-neutral-100 text-neutral-600 ring-neutral-200" },
+  draft: { label: "Draft", className: "bg-brand-soft text-brand-ink ring-brand/20" },
+  pending: { label: "Payment pending", className: "bg-neutral-100 text-neutral-600 ring-neutral-200" },
+  closed: { label: "Closed", className: "bg-success-soft text-success-ink ring-success/20" },
+  unknown: { label: "Needs review", className: "bg-neutral-100 text-neutral-600 ring-neutral-200" },
 };
 
 export function StateBadge({ state }: { state: CollectionState }) {
@@ -90,10 +90,10 @@ export function StateBadge({ state }: { state: CollectionState }) {
 }
 
 const PRIORITY_STYLES: Record<PriorityLevel, string> = {
-  high: "bg-danger/10 text-danger ring-danger/20",
-  medium: "bg-warning/10 text-warning ring-warning/25",
-  low: "bg-slate-100 text-slate-600 ring-slate-200",
-  none: "bg-slate-50 text-slate-400 ring-slate-200",
+  high: "bg-danger-soft text-danger-ink ring-danger/20",
+  medium: "bg-warning-soft text-warning-ink ring-warning/20",
+  low: "bg-neutral-100 text-neutral-600 ring-neutral-200",
+  none: "bg-neutral-50 text-neutral-400 ring-neutral-200",
 };
 
 export function PriorityBadge({ level, score }: { level: PriorityLevel; score: number }) {
@@ -108,7 +108,7 @@ export function ConnectionBadge({ connected }: { connected: boolean }) {
   return (
     <span
       className={`${BADGE} gap-1.5 ${
-        connected ? "bg-success/10 text-success ring-success/20" : "bg-danger/10 text-danger ring-danger/20"
+        connected ? "bg-success-soft text-success-ink ring-success/20" : "bg-danger-soft text-danger-ink ring-danger/20"
       }`}
     >
       <span aria-hidden className={`size-1.5 rounded-full ${connected ? "bg-success" : "bg-danger"}`} />

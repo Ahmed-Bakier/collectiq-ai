@@ -64,7 +64,7 @@ export function AssistantPage() {
               type="button"
               onClick={clear}
               disabled={isRunning}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-muted hover:text-ink disabled:opacity-60"
+              className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm text-muted hover:text-ink disabled:opacity-60"
             >
               Clear conversation
             </button>
@@ -83,14 +83,14 @@ export function AssistantPage() {
         )}
         {isRunning && (
           <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted">
-            <LoaderCircle className="size-4 animate-spin text-accent" aria-hidden />
+            <LoaderCircle className="size-4 animate-spin text-ai" aria-hidden />
             Reading your PayPal invoices and analyzing…
           </div>
         )}
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={handleSubmit} className="sticky bottom-0 mt-2 border-t border-slate-200 bg-surface/95 py-4 backdrop-blur">
+      <form onSubmit={handleSubmit} className="sticky bottom-0 mt-2 border-t border-neutral-200 bg-surface/95 py-4 backdrop-blur">
         <label htmlFor="assistant-input" className="sr-only">
           Message the collection agent
         </label>
@@ -102,13 +102,13 @@ export function AssistantPage() {
             disabled={isRunning}
             maxLength={2000}
             placeholder="Ask about overdue invoices, priorities or next steps…"
-            className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:opacity-60"
+            className="flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60"
           />
           <button
             type="submit"
             disabled={isRunning || !input.trim()}
             aria-label="Send message"
-            className="grid size-10 place-items-center rounded-lg bg-brand text-white hover:bg-brand/90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="grid size-10 place-items-center rounded-lg bg-brand text-on-brand hover:bg-brand-hover disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <ArrowUp className="size-4" aria-hidden />
           </button>
@@ -120,17 +120,17 @@ export function AssistantPage() {
 
 function EmptyChat({ onPick }: { onPick: (text: string) => void }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-      <Sparkles className="mx-auto size-6 text-accent" aria-hidden />
+    <div className="rounded-xl border border-dashed border-neutral-300 bg-white p-8 text-center">
+      <Sparkles className="mx-auto size-6 text-ai" aria-hidden />
       <p className="mt-3 font-medium text-ink">What would you like to know about your invoices?</p>
-      <p className="mt-1 text-sm text-muted">Answers use live PayPal Sandbox data and CollectIQ's deterministic analysis.</p>
+      <p className="mt-1 text-sm text-muted">Answers use live PayPal Sandbox data and Owlvoice's deterministic analysis.</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         {SUGGESTED_PROMPTS.map((prompt) => (
           <button
             key={prompt}
             type="button"
             onClick={() => onPick(prompt)}
-            className="rounded-full border border-slate-200 px-3 py-1.5 text-xs text-ink hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="rounded-full border border-neutral-200 px-3 py-1.5 text-xs text-ink hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             {prompt}
           </button>
@@ -143,7 +143,7 @@ function EmptyChat({ onPick }: { onPick: (text: string) => void }) {
 function UserBubble({ text }: { text: string }) {
   return (
     <div className="flex justify-end">
-      <p className="max-w-[80%] rounded-2xl rounded-br-md bg-navy px-4 py-2.5 text-sm text-white">{text}</p>
+      <p className="max-w-[80%] rounded-2xl rounded-br-md bg-inverse px-4 py-2.5 text-sm text-white">{text}</p>
     </div>
   );
 }
@@ -156,10 +156,10 @@ function AgentMessage({ message }: { message: ChatMessage }) {
 
   return (
     <div className="space-y-3">
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-          <Sparkles className="size-3.5 text-accent" aria-hidden />
-          <span className="font-medium text-ink">CollectIQ</span>
+          <Sparkles className="size-3.5 text-ai" aria-hidden />
+          <span className="font-medium text-ink">Owlvoice</span>
           <span>· {run.model}</span>
           <span>· {RUN_STATUS_LABELS[run.status]}</span>
         </div>
@@ -178,9 +178,9 @@ function AgentMessage({ message }: { message: ChatMessage }) {
 function ToolTrace({ calls }: { calls: ToolCallRecord[] }) {
   if (calls.length === 0) return null;
   return (
-    <details className="mt-4 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2">
+    <details className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50/60 px-3 py-2">
       <summary className="cursor-pointer text-xs font-medium text-muted">
-        How CollectIQ got this answer · {calls.length} tool call(s)
+        How Owlvoice got this answer · {calls.length} tool call(s)
       </summary>
       <ol className="mt-2 space-y-1.5">
         {calls.map((call, index) => (

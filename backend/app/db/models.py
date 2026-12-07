@@ -1,7 +1,7 @@
 """Database models.
 
 PayPal stays the source of truth for invoices. These tables only record what
-CollectIQ proposed, what the user decided, and what was executed and verified.
+Owlvoice proposed, what the user decided, and what was executed and verified.
 """
 
 from datetime import datetime

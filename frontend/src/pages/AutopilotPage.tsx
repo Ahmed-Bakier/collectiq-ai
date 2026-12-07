@@ -11,7 +11,7 @@ const PANEL = "rounded-xl border border-black/5 bg-white p-5 shadow-sm";
 
 const TONE_STYLES: Record<AutopilotTone, { label: string; className: string }> = {
   friendly: { label: "Friendly", className: "bg-success/10 text-success" },
-  firm: { label: "Firm", className: "bg-warning/15 text-amber-700" },
+  firm: { label: "Firm", className: "bg-warning-soft text-warning-ink" },
   final_notice: { label: "Final notice", className: "bg-danger/10 text-danger" },
 };
 
@@ -28,7 +28,7 @@ export function AutopilotPage() {
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold text-ink">
-            <Bot className="size-6 text-accent" aria-hidden />
+            <Bot className="size-6 text-ai" aria-hidden />
             Collection Autopilot
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-muted">
@@ -40,7 +40,7 @@ export function AutopilotPage() {
           type="button"
           onClick={() => run.mutate()}
           disabled={!settings.enabled || run.isPending}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-on-brand shadow-sm transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Play className="size-4" aria-hidden />
           {run.isPending ? "Running playbook…" : "Run now"}
@@ -48,7 +48,7 @@ export function AutopilotPage() {
       </header>
 
       {!settings.enabled && (
-        <p role="status" className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-amber-800">
+        <p role="status" className="rounded-lg border border-warning/30 bg-warning-soft/60 px-4 py-3 text-sm text-warning-ink">
           Autopilot is paused. Turn it on to run the collection playbook.
         </p>
       )}
@@ -141,8 +141,8 @@ function ToggleRow({
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-50 ${
-          checked ? "bg-accent" : "bg-black/20"
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:opacity-50 ${
+          checked ? "bg-brand" : "bg-black/20"
         }`}
       >
         <span
@@ -190,13 +190,13 @@ function AmountForm({
           value={value}
           onChange={(event) => setValue(event.target.value)}
           aria-invalid={!valid}
-          className="mt-2 w-36 rounded-lg border border-black/10 px-3 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="mt-2 w-36 rounded-lg border border-black/10 px-3 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
         />
       </label>
       <button
         type="submit"
         disabled={disabled || !changed}
-        className="rounded-lg border border-black/10 px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50"
+        className="rounded-lg border border-black/10 px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-50"
       >
         Save limit
       </button>
@@ -229,7 +229,7 @@ function PlaybookPanel({ settings }: { settings: AutopilotSettings }) {
           <li key={step.when} className="flex items-start gap-3 rounded-lg bg-surface px-3 py-2.5">
             <span
               aria-hidden
-              className="grid size-6 shrink-0 place-items-center rounded-full bg-navy text-xs font-semibold text-white"
+              className="grid size-6 shrink-0 place-items-center rounded-full bg-inverse text-xs font-semibold text-white"
             >
               {index + 1}
             </span>
@@ -247,7 +247,7 @@ function PlaybookPanel({ settings }: { settings: AutopilotSettings }) {
       </ol>
 
       <h3 className="mt-5 flex items-center gap-2 text-sm font-semibold text-ink">
-        <ShieldCheck className="size-4 text-accent" aria-hidden />
+        <ShieldCheck className="size-4 text-brand-ink" aria-hidden />
         Guardrails
       </h3>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted">
@@ -284,7 +284,7 @@ function RunResults({ result }: { result: AutopilotRunResponse }) {
         </dl>
         {result.proposals.length > 0 && (
           <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
-            <Sparkles className="size-3.5 text-accent" aria-hidden />
+            <Sparkles className="size-3.5 text-ai" aria-hidden />
             {result.llm_fallback_used
               ? "AI was unavailable for at least one message, so a template was used."
               : "Messages drafted by AI from invoice facts."}
@@ -342,7 +342,7 @@ function ProposalGroup({ title, proposals }: { title: string; proposals: Autopil
             <ToneBadge tone={proposal.tone} />
             {proposal.client_risk && <RiskBadge level={proposal.client_risk} />}
             {proposal.auto_approved && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-ink">
                 <BadgeCheck className="size-3.5" aria-hidden />
                 Auto-approved by policy
               </span>

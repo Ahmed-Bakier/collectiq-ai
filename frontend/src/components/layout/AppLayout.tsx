@@ -2,6 +2,7 @@ import { NavLink, Outlet } from "react-router";
 import { Bot, FileText, History, LayoutDashboard, Lock, Plug, ShieldCheck, Sparkles, Users, type LucideIcon } from "lucide-react";
 import { usePayPalStatus } from "../../api/hooks";
 import { AccountControls } from "../../auth/AccountControls";
+import { OwlvoiceLogo } from "../brand/OwlvoiceLogo";
 import { PaymentNotifier } from "./PaymentNotifier";
 
 interface NavItem {
@@ -26,15 +27,9 @@ const NAV_ITEMS: NavItem[] = [
 export function AppLayout() {
   return (
     <div className="min-h-screen bg-surface font-sans text-ink md:flex">
-      <aside className="bg-navy text-white md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col">
-        <div className="flex items-center gap-2.5 px-5 py-4 md:py-6">
-          <div aria-hidden className="grid size-9 place-items-center rounded-lg bg-accent text-sm font-bold">
-            CQ
-          </div>
-          <div>
-            <p className="font-semibold leading-tight">CollectIQ AI</p>
-            <p className="text-xs text-white/60">Invoice collection agent</p>
-          </div>
+      <aside className="bg-inverse text-white md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col">
+        <div className="px-5 py-4 md:py-6">
+          <OwlvoiceLogo tagline="AI invoice collections" />
         </div>
 
         <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:overflow-visible md:pb-0">
@@ -44,8 +39,8 @@ export function AppLayout() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  isActive ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/5 hover:text-white"
+                `flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                  isActive ? "bg-brand text-on-brand" : "text-white/70 hover:bg-white/5 hover:text-white"
                 }`
               }
             >
@@ -83,7 +78,7 @@ function ConnectionFooter() {
         />
         <span role="status">{label}</span>
       </div>
-      <span className="mt-2 inline-flex rounded-md bg-warning/20 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-amber-200">
+      <span className="mt-2 inline-flex rounded-md bg-warning-soft px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-warning-ink">
         Sandbox
       </span>
     </div>

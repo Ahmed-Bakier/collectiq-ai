@@ -53,11 +53,11 @@ function SafetyContent({ report }: { report: SafetyReport }) {
   return (
     <div className="space-y-6">
       <section
-        className={`flex flex-wrap items-center gap-4 rounded-xl p-5 text-white shadow-sm ${clean ? "bg-navy" : "bg-danger"}`}
+        className={`flex flex-wrap items-center gap-4 rounded-xl p-5 text-white shadow-sm ${clean ? "bg-inverse" : "bg-danger"}`}
       >
         <div className="grid size-12 shrink-0 place-items-center rounded-full bg-white/10">
           {clean ? (
-            <ShieldCheck className="size-6 text-accent" aria-hidden />
+            <ShieldCheck className="size-6 text-brand" aria-hidden />
           ) : (
             <CircleX className="size-6" aria-hidden />
           )}
@@ -75,7 +75,7 @@ function SafetyContent({ report }: { report: SafetyReport }) {
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {evidence.map((item) => (
-          <div key={item.label} className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+          <div key={item.label} className="rounded-xl border border-neutral-200 bg-white px-4 py-3 shadow-sm">
             <dt className="text-xs text-muted">{item.label}</dt>
             <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">{item.value}</dd>
             {item.hint && <dd className="mt-0.5 text-xs text-muted">{item.hint}</dd>}
@@ -86,10 +86,10 @@ function SafetyContent({ report }: { report: SafetyReport }) {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardTitle title="Guardrails" subtitle="Enforced by the backend, not by the AI" />
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-neutral-100">
             {report.guardrails.map((guardrail) => (
               <li key={guardrail.name} className="flex gap-3 px-5 py-3">
-                <Lock className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+                <Lock className="mt-0.5 size-4 shrink-0 text-brand-ink" aria-hidden />
                 <div>
                   <p className="text-sm font-medium text-ink">{guardrail.name}</p>
                   <p className="text-xs text-muted">{guardrail.description}</p>
@@ -131,7 +131,7 @@ function MessageTester() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-5 border-t border-slate-100 pt-4">
+    <form onSubmit={handleSubmit} className="mt-5 border-t border-neutral-100 pt-4">
       <label htmlFor="safety-test" className="text-sm font-medium text-ink">
         Try it
       </label>
@@ -145,20 +145,20 @@ function MessageTester() {
           setText(event.target.value);
           check.reset();
         }}
-        className="mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className="mt-2 w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       />
       <div className="mt-2 flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={check.isPending || !text.trim()}
-          className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-brand/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-50"
+          className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 disabled:opacity-50"
         >
           Check message
         </button>
-        <button type="button" onClick={() => load(UNSAFE_EXAMPLE)} className="text-xs font-medium text-brand hover:underline">
+        <button type="button" onClick={() => load(UNSAFE_EXAMPLE)} className="text-xs font-medium text-brand-ink hover:underline">
           Unsafe example
         </button>
-        <button type="button" onClick={() => load(SAFE_EXAMPLE)} className="text-xs font-medium text-brand hover:underline">
+        <button type="button" onClick={() => load(SAFE_EXAMPLE)} className="text-xs font-medium text-brand-ink hover:underline">
           Safe example
         </button>
       </div>
