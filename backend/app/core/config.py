@@ -44,7 +44,13 @@ class Settings(BaseSettings):
     paypal_sandbox_invoicer_email: str | None = None
 
     # Webhook ID from the PayPal Developer Dashboard (needed to verify webhook signatures).
+    # Used by the default workspace on the PayPal app above.
     paypal_webhook_id: str | None = None
+
+    # Public https address of this app (e.g. https://app.example.com). Workspaces that connect
+    # their own PayPal app get their webhook registered at {PUBLIC_BASE_URL}/api/webhooks/paypal/...
+    # Empty or not https (local development) = payment notifications are not registered.
+    public_base_url: str = ""
 
     # Bearer token required by the MCP server at /mcp/ (empty = MCP server disabled).
     mcp_api_token: SecretStr = SecretStr("")

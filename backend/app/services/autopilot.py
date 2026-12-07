@@ -15,7 +15,6 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +24,7 @@ from app.agent.llm import LLM, LLMError
 from app.agent.tools import ProposeActionArgs, build_proposal
 from app.core.config import get_settings
 from app.core.exceptions import ConflictError
+from app.core.timezones import today_in
 from app.db.models import ActionRecord, AutopilotSettingsRecord
 from app.db.types import utc_now
 from app.integrations.paypal.client import PayPalClient
@@ -405,8 +405,7 @@ async def run_scheduled_autopilot() -> None:
     from app.integrations.paypal.dependencies import get_paypal_client
     from app.services.paypal_connections import build_workspace_paypal_client
 
-    app_settings = get_settings()
-    today = datetime.now(ZoneInfo(app_settings.business_timezone)).date()
+    default_timezone = get_settings().business_timezone
 
     # Listing every workspace is the one place that reads across workspaces.
     async with get_sessionmaker()(info={ALL_WORKSPACES: True}) as session:
@@ -416,6 +415,13 @@ async def run_scheduled_autopilot() -> None:
                 select(WorkspaceRecord.id).where(WorkspaceRecord.uses_platform_paypal.is_(True))
             )).scalars()
         )
+        # Each workspace's own "today" (its business may be in another timezone).
+        timezones: dict[str, str] = {
+            workspace_id: timezone or default_timezone
+            for workspace_id, timezone in (await session.execute(
+                select(WorkspaceRecord.id, WorkspaceRecord.timezone)
+            )).all()
+        }
 
     clients: dict[str, PayPalClient] = {}
     for connection in connections:
@@ -428,9 +434,10 @@ async def run_scheduled_autopilot() -> None:
 
     for workspace_id, client in clients.items():
         api = PayPalInvoicesAPI(client)
+        timezone = timezones.get(workspace_id, default_timezone)
         async with workspace_session(workspace_id) as session:
             service = AutopilotService(
-                session, InvoiceService(api), api, get_optional_llm(), today, app_settings.business_timezone
+                session, InvoiceService(api), api, get_optional_llm(), today_in(timezone), timezone
             )
             try:
                 result = await service.run(trigger="scheduled")

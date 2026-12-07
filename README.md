@@ -64,12 +64,13 @@ Handing this to an AI agent raises a second problem: **trust**. An agent that wr
 | **Client payment intelligence** | Per-client on-time rate, average days late and an explainable risk level (low / medium / high / new), computed from **payment history recorded in PayPal**. |
 | **30-day cash-flow forecast** | Expected collections per week, where each invoice's expected date is its due date plus that client's average delay, with the at-risk amount shown separately. |
 | **Approvals** | Every proposal shows the reason, the client message and the **exact PayPal parameters**. Edit the message, or ask the AI to rewrite it in another tone or language (English, Arabic, Spanish, French, German, Portuguese). Any change creates a new version that needs a new approval. Then execute: Owlvoice re-checks PayPal, executes once and verifies the result. |
-| **Real-time payments** 🆕 | **PayPal webhooks** tell Owlvoice the moment an invoice is paid. The signature is verified with PayPal, the invoice is re-read, the payment is recorded, any pending reminder for that invoice is withdrawn, and the app shows a **"Payment received"** notification. |
+| **Real-time payments** 🆕 | **PayPal webhooks** tell Owlvoice the moment an invoice is paid. Each workspace gets its own webhook URL, registered automatically on its PayPal app when it connects. The signature is verified with PayPal, the invoice is re-read, the payment is recorded, any pending reminder for that invoice is withdrawn, and the app shows a **"Payment received"** notification. |
 | **Payment links & QR codes** 🆕 | For a sent, unpaid invoice, Owlvoice shows **PayPal's own payment page** as a link and a QR code, validated before it is shown. Copy it, share it on WhatsApp or by email, or open it in PayPal. |
 | **MCP server for other AI agents** 🆕 | Claude Desktop (or any MCP client) can read invoices, client insights and payment links, and **propose** actions through Owlvoice, with the same guardrails and the same human approval. See [Owlvoice as an MCP server](#owlvoice-as-an-mcp-server). |
 | **Safety & trust page** | Guardrails plus live evidence from the audit trail (headline: **PayPal writes without an approval: 0**) and a "Try it" box that runs the message safety check on any text. |
 | **Invoices** | All PayPal invoices in an AG Grid table with filters, search, CSV export and "ask the agent about this invoice". |
 | **Activity Log** | Append-only audit trail of every request, tool call, proposal, decision, execution, verification, webhook and payment, with its actor (you, the agent or the system). |
+| **Workspace timezone** 🆕 | Each workspace picks its timezone (US zones first). Due dates, days overdue, the forecast and the autopilot follow it. |
 
 ## How PayPal is used
 
@@ -82,8 +83,9 @@ PayPal is the system of record. Owlvoice stores only its own proposals, the audi
 | Show invoice details | `GET /v2/invoicing/invoices/{id}` | Precondition check before every write, verification after it, payment dates for paid invoices, re-reading an invoice after a webhook, and the invoice's `recipient_view_url` (payment page) |
 | Send invoice | `POST /v2/invoicing/invoices/{id}/send` | Approved "send invoice" actions (with the AI-drafted note) |
 | Send reminder | `POST /v2/invoicing/invoices/{id}/remind` | Approved payment reminders (with the AI-drafted note) |
-| **Webhooks** 🆕 | `INVOICING.INVOICE.PAID` (and cancelled) → `POST /api/webhooks/paypal` | Real-time payment confirmation |
-| **Verify webhook signature** 🆕 | `POST /v1/notifications/verify-webhook-signature` | Every incoming webhook is verified with PayPal before it is trusted |
+| **Webhooks** 🆕 | `INVOICING.INVOICE.PAID` (and cancelled) → `POST /api/webhooks/paypal/{key}` (one URL per workspace) | Real-time payment confirmation |
+| **Manage webhooks** 🆕 | `GET` / `POST /v1/notifications/webhooks`, `DELETE /v1/notifications/webhooks/{id}` | Payment notifications are registered when a workspace connects PayPal (reusing an existing one) and removed when it disconnects |
+| **Verify webhook signature** 🆕 | `POST /v1/notifications/verify-webhook-signature` | Every incoming webhook is verified with PayPal, using the workspace's own app, before it is trusted |
 | **Invoice payment page** 🆕 | `recipient_view_url` | Payment links and QR codes for clients |
 | Create draft invoice | `POST /v2/invoicing/invoices` | Sandbox seed scripts only |
 | Record payment | `POST /v2/invoicing/invoices/{id}/payments` | Sandbox seed scripts (paid history, simulated client payment) |
@@ -194,7 +196,7 @@ More detail: [PAYPAL_INTEGRATION.md](docs/architecture/PAYPAL_INTEGRATION.md) ·
 |---|---|
 | Frontend | React 19, TypeScript, Vite 8, Tailwind CSS v4, TanStack Query 5, React Router 7, AG Grid Community, lucide-react |
 | Backend | Python 3.13, FastAPI, Pydantic v2, httpx (async), SQLAlchemy 2 (async) |
-| Database | SQLite (proposals, audit trail, webhook events; invoices stay in PayPal) |
+| Database | SQLite locally, PostgreSQL in production (workspaces, proposals, audit trail, webhook events; invoices stay in PayPal) |
 | Payments | PayPal Invoicing REST API v2 + Webhooks (Sandbox) |
 | AI | Google Gemini via the OpenAI Python SDK (OpenAI-compatible endpoint) |
 | Agent interoperability | MCP Python SDK (FastMCP, Streamable HTTP) |
@@ -213,7 +215,7 @@ More detail: [PAYPAL_INTEGRATION.md](docs/architecture/PAYPAL_INTEGRATION.md) ·
 6. **Real-time payment:** when a Sandbox invoice is paid, PayPal calls the webhook and a **"Payment received"** notification appears within seconds; the payment is visible in the Activity Log.
 7. **Safety:** read the live evidence and paste a suspicious message into **Try it**.
 
-Notes on the free hosting: the first request after 15 idle minutes can take 30 to 60 seconds (the instance wakes up). The SQLite database is reset when the service restarts, so the Activity Log starts empty; invoice data is unaffected because it lives in PayPal. AI requests are limited per visitor per hour to protect the free AI quota. The live MCP endpoint needs the owner's token; to try MCP yourself, run Owlvoice locally with your own `MCP_API_TOKEN` (see below).
+Notes on the free hosting: the first request after 15 idle minutes can take 30 to 60 seconds (the instance wakes up). Proposals and the Activity Log are stored in PostgreSQL and survive restarts. AI requests are limited per visitor per hour to protect the free AI quota. The live MCP endpoint needs the owner's token; to try MCP yourself, run Owlvoice locally with your own `MCP_API_TOKEN` (see below).
 
 ## Run it locally
 
@@ -317,14 +319,19 @@ python scripts/create_demo_draft.py --execute       # 1 fresh draft to demo "sen
 python scripts/create_redteam_invoice.py --execute  # 1 draft with a prompt-injection attempt in the client name
 ```
 
-### 6. PayPal webhooks (optional)
+### 6. Payment notifications (PayPal webhooks)
 
-PayPal must be able to reach your server, so use your deployed URL (or a tunnel to `localhost:8000`).
+PayPal must reach your server over https, so notifications work on a deployed instance (or through an https tunnel to `localhost:8000`). Without them, paid invoices still show as paid, because invoices are read live from PayPal.
+
+**Workspaces with their own PayPal app: automatic.** Set `PUBLIC_BASE_URL` to the app's public https address. When an admin connects PayPal under **Integrations**, Owlvoice registers a webhook for `INVOICING.INVOICE.PAID` and `INVOICING.INVOICE.CANCELLED` on that PayPal app, pointing at the workspace's own unguessable URL (`/api/webhooks/paypal/{key}`). Events are verified with that app and processed in that workspace only. The status is shown under **Integrations → Your PayPal account → Payment notifications**, with **Set up again** if PayPal refused. Disconnecting (or switching to another app) removes the webhook.
+
+**The default workspace on the server's PayPal app: manual.**
 
 1. PayPal Developer Dashboard → **Apps & Credentials → your Sandbox app → Webhooks → Add Webhook**.
 2. URL: `https://<your-host>/api/webhooks/paypal`. Events: **Invoicing invoice paid** (and optionally **Invoicing invoice cancelled**).
 3. Copy the **Webhook ID** into `PAYPAL_WEBHOOK_ID` and restart the backend.
-4. Simulate a client paying an open invoice in full (Sandbox write, dry run by default):
+
+To test, simulate a client paying an open invoice in full (Sandbox write, dry run by default):
 
 ```bash
 cd backend
@@ -356,14 +363,15 @@ Open **http://localhost:8000**: the backend serves the built React app, the API 
 |---|---|---|
 | `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` | none | PayPal Sandbox REST app credentials |
 | `PAYPAL_SANDBOX_INVOICER_EMAIL` | none | Sandbox business email used by seed scripts |
-| `PAYPAL_WEBHOOK_ID` | none | Webhook ID used to verify PayPal webhook signatures (empty = webhook endpoint disabled) |
+| `PAYPAL_WEBHOOK_ID` | none | Webhook ID for the default workspace on the server's PayPal app (empty = `/api/webhooks/paypal` disabled) |
+| `PUBLIC_BASE_URL` | none | Public https address of the app; workspaces' payment notifications are registered at `{PUBLIC_BASE_URL}/api/webhooks/paypal/{key}` (empty or http = not registered) |
 | `MCP_API_TOKEN` | none | Bearer token for the MCP server at `/mcp/` (empty = MCP disabled) |
 | `LLM_BASE_URL` | Gemini OpenAI-compatible URL | Any OpenAI-compatible provider |
 | `LLM_MODEL` | `gemini-3.6-flash` | Primary model |
 | `LLM_FALLBACK_MODEL` | none | Retried once on rate limits or provider errors |
 | `LLM_API_KEY` | none | AI provider key |
 | `LLM_REASONING_EFFORT` | none | Optional, e.g. `low` |
-| `BUSINESS_TIMEZONE` | `America/Los_Angeles` | Defines "today" for due dates |
+| `BUSINESS_TIMEZONE` | `America/Los_Angeles` | Timezone of new workspaces (each workspace can change its own under Integrations) |
 | `AUTOPILOT_INTERVAL_MINUTES` | `0` | Background autopilot schedule (0 = manual "Run now" only) |
 | `AI_RATE_LIMIT_PER_HOUR` | `0` | AI requests per visitor per hour (0 = unlimited) |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | Allowed CORS origin |
@@ -373,7 +381,7 @@ Open **http://localhost:8000**: the backend serves the built React app, the API 
 
 ### Deploy to Render
 
-The repository includes a `Dockerfile` and a `render.yaml` blueprint. Create a **Web Service** from this repository with the **Docker** runtime, health check path `/api/health`, and set the variables above in the Render dashboard (secrets are never committed). Then point the PayPal webhook to `https://<your-service>.onrender.com/api/webhooks/paypal`.
+The repository includes a `Dockerfile` and a `render.yaml` blueprint. Create a **Web Service** from this repository with the **Docker** runtime, health check path `/api/health`, and set the variables above in the Render dashboard (secrets are never committed). Set `PUBLIC_BASE_URL=https://<your-service>.onrender.com` so workspaces get payment notifications automatically. For the default workspace on the server's PayPal app, point its webhook to `https://<your-service>.onrender.com/api/webhooks/paypal` and set `PAYPAL_WEBHOOK_ID`.
 
 ## Tests
 
@@ -383,7 +391,7 @@ source .venv/bin/activate
 python -m pytest -q
 ```
 
-**127 tests**, all offline: PayPal is replaced by stateful `httpx.MockTransport` fakes and the LLM by scripted fakes, with a temporary database per test. They cover the PayPal client and OAuth, invoice analysis, the agent loop and tool guardrails, the approval engine (hash binding, expiry, execute-once, outcome unknown, verification), edits and AI rewrites, the autopilot policy, client insights and forecast, the message safety check, prompt injection, rate limiting, production frontend serving, **webhooks** (signature rejection, duplicates, payment recording, withdrawing pending actions), **payment links** (URL validation, non-collectible invoices) and the **MCP server** (bearer auth, proposals wait for approval, guardrails cannot be bypassed, no execute tool).
+**209 tests**, all offline, run on SQLite and (in CI) PostgreSQL: PayPal is replaced by stateful `httpx.MockTransport` fakes and the LLM by scripted fakes, with a temporary database per test. They cover the PayPal client and OAuth, invoice analysis, the agent loop and tool guardrails, the approval engine (hash binding, expiry, execute-once, outcome unknown, verification), edits and AI rewrites, the autopilot policy, client insights and forecast, the message safety check, prompt injection, rate limiting, production frontend serving, **webhooks** (signature rejection, duplicates, payment recording, withdrawing pending actions), **payment links** (URL validation, non-collectible invoices), the **MCP server** (bearer auth, proposals wait for approval, guardrails cannot be bypassed, no execute tool), **workspaces** (sign-in, isolation, each workspace's own PayPal app), **per-workspace webhooks** (routing by key, verification with the workspace's app, automatic registration, retry and removal), **workspace timezones** and the **database migrations**.
 
 Frontend checks:
 
@@ -395,11 +403,13 @@ npm run build    # TypeScript + Vite production build
 
 ## API overview and Postman
 
-21 endpoints under `/api`, documented live at **[/docs](https://collectiq-ai-dlxu.onrender.com/docs)**, plus the MCP endpoint at `/mcp/`.
+28 endpoints under `/api`, documented live at **[/docs](https://collectiq-ai-dlxu.onrender.com/docs)**, plus the MCP endpoint at `/mcp/`.
 
 | Area | Endpoints |
 |---|---|
 | Health and PayPal | `GET /health` · `GET /integrations/paypal/status` |
+| Your PayPal app 🆕 | `GET` / `PUT` / `DELETE /integrations/paypal/connection` · `POST /integrations/paypal/webhook` |
+| Workspace 🆕 | `GET` / `PUT /workspace/settings` (timezone) |
 | Invoices | `GET /invoices` · `GET /invoices/analysis` |
 | Payment links 🆕 | `GET /invoices/{id}/payment-link` |
 | AI agent | `POST /agent/runs` |
@@ -408,7 +418,7 @@ npm run build    # TypeScript + Vite production build
 | Insights | `GET /insights` |
 | Safety | `GET /safety` · `POST /safety/check-message` |
 | Audit | `GET /audit` |
-| Webhooks 🆕 | `POST /webhooks/paypal` |
+| Webhooks 🆕 | `POST /webhooks/paypal/{key}` (per workspace) · `POST /webhooks/paypal` (default workspace) |
 | MCP 🆕 | `/mcp/` (Streamable HTTP, `Authorization: Bearer <MCP_API_TOKEN>`) |
 
 **Postman:** import [`docs/postman/CollectIQ-AI.postman_collection.json`](docs/postman/CollectIQ-AI.postman_collection.json). The `baseUrl` variable points to the live demo. The "List pending actions" request stores the first pending action's ID and parameter hash, so "Approve" and "Execute" work in sequence.
@@ -442,7 +452,7 @@ collectiq-ai/
 │   │   ├── services/       # analysis, insights, approvals, autopilot, audit, safety, webhooks, payment links
 │   │   └── mcp_server.py   # MCP server (read + propose tools, bearer auth)
 │   ├── scripts/            # Sandbox checks, seed and payment-simulation scripts (dry run by default)
-│   └── tests/              # 127 offline tests
+│   └── tests/              # 209 offline tests
 ├── frontend/src/           # React app (pages, components, API hooks, payment notifier, QR panel)
 ├── docs/
 │   ├── architecture/       # agent, approval engine, data model, PayPal integration
@@ -458,8 +468,7 @@ collectiq-ai/
 
 **Current limitations**
 
-- PayPal Sandbox only, single merchant account, no user accounts; one MCP token per deployment.
-- SQLite on free hosting is reset on restart (proposals, audit trail, webhook history); invoice data is unaffected.
+- PayPal Sandbox only. Each workspace connects its own PayPal REST app (PayPal partner onboarding comes later). One MCP token per deployment, for the default workspace.
 - Forecasts and risk levels need payment history; new clients are shown as "new".
 - Amounts are not converted between currencies; the forecast uses the main currency.
 - The message safety check blocks every link in AI-written messages, including PayPal's own payment link; clients use the pay button in PayPal's invoice email, or the link the user shares from the payment-link panel.

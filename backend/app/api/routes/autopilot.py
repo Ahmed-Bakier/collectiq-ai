@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.dependencies import get_optional_llm
 from app.agent.llm import LLM
-from app.api.dependencies import get_invoice_service, get_today
+from app.api.dependencies import get_invoice_service, get_today, get_workspace_timezone
 from app.core.config import get_settings
 from app.api.workspace import get_session, get_workspace_paypal_client
 from app.integrations.paypal.client import PayPalClient
@@ -40,9 +40,10 @@ async def run_autopilot(
     client: Annotated[PayPalClient, Depends(get_workspace_paypal_client)],
     llm: Annotated[LLM | None, Depends(get_optional_llm)],
     today: Annotated[date, Depends(get_today)],
+    timezone: Annotated[str, Depends(get_workspace_timezone)],
 ) -> AutopilotRunResponse:
     """Run the collection playbook now. Returns proposals, auto-executed actions and skips."""
     autopilot = AutopilotService(
-        session, service, PayPalInvoicesAPI(client), llm, today, get_settings().business_timezone
+        session, service, PayPalInvoicesAPI(client), llm, today, timezone
     )
     return await autopilot.run(trigger="manual")

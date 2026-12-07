@@ -39,3 +39,9 @@ services:
       # Encrypts each workspace's saved PayPal Secret (see .env.example). Set it once; keep a copy safe.
       - key: CREDENTIALS_ENCRYPTION_KEYS
         sync: false
+      # Public https address (e.g. https://<service>.onrender.com): workspaces' PayPal webhooks point here.
+      - key: PUBLIC_BASE_URL
+        sync: false
+      # Webhook ID of the server's PayPal app (default workspace only).
+      - key: PAYPAL_WEBHOOK_ID
+        sync: false

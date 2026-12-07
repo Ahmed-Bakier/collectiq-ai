@@ -40,7 +40,7 @@ def mcp_env(
     monkeypatch.setattr(settings, "mcp_api_token", SecretStr(TOKEN))
     monkeypatch.setattr(settings, "autopilot_interval_minutes", 0)
     monkeypatch.setattr(mcp_server, "paypal_client_factory", lambda: make_paypal_client(book.handle))
-    monkeypatch.setattr(mcp_server, "today_factory", lambda: TODAY)
+    monkeypatch.setattr(mcp_server, "today_factory", lambda timezone: TODAY)
     monkeypatch.setattr(mcp_server, "sessionmaker_factory", lambda: db_sessionmaker)
     monkeypatch.setattr(main_module, "init_db", _skip_init_db)
 

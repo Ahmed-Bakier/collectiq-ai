@@ -55,3 +55,8 @@ class PayPalCredentialsRejectedError(AppError):
 class PayPalReconnectRequiredError(AppError):
     status_code = 409
     code = "paypal_reconnect_required"
+
+
+class WebhooksNotConfiguredError(AppError):
+    status_code = 503
+    code = "webhooks_not_configured"
