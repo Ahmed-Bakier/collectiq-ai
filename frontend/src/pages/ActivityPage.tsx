@@ -38,6 +38,7 @@ const EVENT_LABELS: Record<string, string> = {
   paypal_disconnected: "PayPal disconnected",
   payment_notifications_enabled: "Payment notifications on",
   payment_notifications_failed: "Payment notifications failed",
+  workspace_settings_changed: "Workspace settings changed",
 };
 
 const EVENT_TONES: Record<string, string> = {

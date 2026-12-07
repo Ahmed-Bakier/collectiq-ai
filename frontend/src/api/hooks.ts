@@ -16,6 +16,7 @@ import type {
   PayPalConnection,
   PayPalStatus,
   SafetyReport,
+  WorkspaceSettings,
 } from "./types";
 
 export function useInvoiceAnalysis() {
@@ -241,5 +242,25 @@ export function usePaymentLink(invoiceId: string, enabled: boolean) {
     enabled,
     staleTime: 5 * 60_000,
     retry: false,
+  });
+}
+
+export function useWorkspaceSettings() {
+  return useQuery({
+    queryKey: ["workspace-settings"],
+    queryFn: () => apiFetch<WorkspaceSettings>("/workspace/settings"),
+  });
+}
+
+// A new timezone changes "today" everywhere: refresh every view.
+export function useUpdateWorkspaceSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (update: { timezone: string }) =>
+      apiFetch<WorkspaceSettings>("/workspace/settings", { method: "PUT", body: JSON.stringify(update) }),
+    onSuccess: (settings) => {
+      queryClient.setQueryData(["workspace-settings"], settings);
+      void queryClient.invalidateQueries();
+    },
   });
 }

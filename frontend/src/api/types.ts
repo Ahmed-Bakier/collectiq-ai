@@ -100,6 +100,15 @@ export interface PayPalConnection {
   payment_notifications_error: string | null;
 }
 
+/** The current workspace's settings. */
+export interface WorkspaceSettings {
+  name: string;
+  // IANA timezone that defines "today" for due dates, e.g. America/New_York.
+  timezone: string;
+  // True when the current user may change the settings (workspace admins).
+  can_manage: boolean;
+}
+
 export interface ConnectPayPalRequest {
   client_id: string;
   client_secret: string;

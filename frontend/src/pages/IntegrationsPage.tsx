@@ -10,6 +10,7 @@ import {
 } from "../api/hooks";
 import type { PaymentNotificationStatus, PayPalConnection, PayPalStatus } from "../api/types";
 import { Card, ConnectionBadge, ErrorState, LoadingState, PageHeader } from "../components/common/ui";
+import { WorkspaceSettingsCard } from "../components/settings/WorkspaceSettingsCard";
 import { formatDateTime } from "../lib/format";
 
 const PRIMARY_BUTTON =
@@ -24,11 +25,12 @@ export function IntegrationsPage() {
     <div>
       <PageHeader
         title="Integrations"
-        description="Connections used by Owlvoice. Credentials stay on the server and are never sent to the browser."
+        description="PayPal connection and workspace settings. Credentials stay on the server and are never sent to the browser."
       />
       <div className="max-w-2xl space-y-6">
         <PayPalStatusCard />
         <PayPalConnectionCard />
+        <WorkspaceSettingsCard />
       </div>
     </div>
   );
