@@ -7,9 +7,9 @@ import { Card, ConnectionBadge, ErrorState, LoadingState, PageHeader } from "../
 import { formatDateTime } from "../lib/format";
 
 const PRIMARY_BUTTON =
-  "inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand/90 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
+  "inline-flex items-center gap-1.5 rounded-lg bg-brand px-3.5 py-2 text-sm font-semibold text-on-brand hover:bg-brand-hover disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 const SECONDARY_BUTTON =
-  "inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
+  "inline-flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-1.5 text-sm font-medium text-ink hover:bg-neutral-50 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 const DANGER_BUTTON =
   "inline-flex items-center gap-2 rounded-lg border border-danger/30 px-3 py-1.5 text-sm font-medium text-danger hover:bg-danger/5 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger/40";
 
@@ -18,7 +18,7 @@ export function IntegrationsPage() {
     <div>
       <PageHeader
         title="Integrations"
-        description="Connections used by CollectIQ. Credentials stay on the server and are never sent to the browser."
+        description="Connections used by Owlvoice. Credentials stay on the server and are never sent to the browser."
       />
       <div className="max-w-2xl space-y-6">
         <PayPalStatusCard />
@@ -37,7 +37,7 @@ function PayPalStatusCard() {
     <Card className="p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div aria-hidden className="grid size-10 place-items-center rounded-lg bg-brand/10 text-brand">
+          <div aria-hidden className="grid size-10 place-items-center rounded-lg bg-brand-soft text-brand-ink">
             <Plug className="size-5" />
           </div>
           <div>
@@ -82,7 +82,7 @@ function PayPalStatusCard() {
 
 function sourceLabel(status: PayPalStatus): string {
   if (status.source === "workspace") return "Your PayPal app";
-  if (status.source === "platform") return "CollectIQ demo app";
+  if (status.source === "platform") return "Owlvoice demo app";
   return "Not connected";
 }
 
@@ -101,12 +101,12 @@ function PayPalConnectionCard() {
   return (
     <Card className="p-5">
       <div className="flex items-center gap-3">
-        <div aria-hidden className="grid size-10 place-items-center rounded-lg bg-brand/10 text-brand">
+        <div aria-hidden className="grid size-10 place-items-center rounded-lg bg-brand-soft text-brand-ink">
           <KeyRound className="size-5" />
         </div>
         <div>
           <h2 className="font-semibold text-ink">Your PayPal account</h2>
-          <p className="text-sm text-muted">Connect the PayPal app CollectIQ uses for this workspace</p>
+          <p className="text-sm text-muted">Connect the PayPal app Owlvoice uses for this workspace</p>
         </div>
       </div>
 
@@ -155,8 +155,8 @@ function ConnectionBody({ connection }: { connection: PayPalConnection }) {
     <div className="mt-5">
       <p className="text-sm text-muted">
         {connection.platform_available
-          ? "This workspace uses the CollectIQ demo PayPal Sandbox app. Connect your own Sandbox app to work with your PayPal account."
-          : "Connect a PayPal Sandbox app so CollectIQ can read your invoices and send reminders."}
+          ? "This workspace uses the Owlvoice demo PayPal Sandbox app. Connect your own Sandbox app to work with your PayPal account."
+          : "Connect a PayPal Sandbox app so Owlvoice can read your invoices and send reminders."}
       </p>
       {connection.can_manage ? <ConnectForm /> : <AdminOnlyNote />}
     </div>
@@ -192,14 +192,14 @@ function ConnectForm({ onDone, onCancel }: { onDone?: () => void; onCancel?: () 
             href="https://developer.paypal.com/dashboard/applications/sandbox"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 font-medium text-brand hover:underline"
+            className="inline-flex items-center gap-1 font-medium text-brand-ink hover:underline"
           >
             PayPal Developer → Apps &amp; Credentials → Sandbox
             <ExternalLink className="size-3.5" aria-hidden />
           </a>
         </li>
         <li>Create an app (or open yours) and make sure Invoicing is turned on in its features.</li>
-        <li>Copy its Client ID and Secret here. CollectIQ checks them with PayPal before saving.</li>
+        <li>Copy its Client ID and Secret here. Owlvoice checks them with PayPal before saving.</li>
       </ol>
 
       <label className="block text-sm">
@@ -210,7 +210,7 @@ function ConnectForm({ onDone, onCancel }: { onDone?: () => void; onCancel?: () 
           required
           autoComplete="off"
           spellCheck={false}
-          className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
+          className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2 font-mono text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/30"
         />
       </label>
       <label className="block text-sm">
@@ -222,7 +222,7 @@ function ConnectForm({ onDone, onCancel }: { onDone?: () => void; onCancel?: () 
           required
           autoComplete="new-password"
           spellCheck={false}
-          className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30"
+          className="mt-1 w-full rounded-lg border border-neutral-200 px-3 py-2 font-mono text-sm focus:border-focus focus:outline-none focus:ring-2 focus:ring-focus/30"
         />
         <span className="mt-1 block text-xs text-muted">Stored encrypted on the server. It is never shown again.</span>
       </label>
@@ -256,7 +256,7 @@ function DisconnectButton() {
   }
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-danger">CollectIQ will stop working with this PayPal app.</span>
+      <span className="text-danger">Owlvoice will stop working with this PayPal app.</span>
       <button
         type="button"
         onClick={() => disconnect.mutate(undefined, { onSettled: () => setConfirming(false) })}

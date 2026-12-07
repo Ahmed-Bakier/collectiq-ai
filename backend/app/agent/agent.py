@@ -1,4 +1,4 @@
-"""CollectIQ collection agent: a bounded tool-calling loop."""
+"""Owlvoice collection agent: a bounded tool-calling loop."""
 
 import json
 import uuid

@@ -1,11 +1,11 @@
-# CollectIQ MCP server
+# Owlvoice MCP server
 
-CollectIQ exposes its collections brain to other AI agents through the
+Owlvoice exposes its collections brain to other AI agents through the
 [Model Context Protocol](https://modelcontextprotocol.io). Claude Desktop, Claude Code or any
 MCP client can read invoices and client behaviour from PayPal and **propose** actions.
 
-**Nothing is executed through MCP.** Every proposal goes through the same checks as CollectIQ's own
-agent and waits for a person to approve it in the CollectIQ app (Approvals page).
+**Nothing is executed through MCP.** Every proposal goes through the same checks as Owlvoice's own
+agent and waits for a person to approve it in the Owlvoice app (Approvals page).
 
 ## Tools
 
@@ -65,7 +65,7 @@ Choose *Streamable HTTP*, enter the URL and add the `Authorization` header.
 
 ## Try it
 
-> "Which CollectIQ invoices are overdue? Propose a reminder for the most overdue one."
+> "Which Owlvoice invoices are overdue? Propose a reminder for the most overdue one."
 
-The agent reads the invoices and proposes the reminder. The proposal then appears in CollectIQ →
+The agent reads the invoices and proposes the reminder. The proposal then appears in Owlvoice →
 Approvals as pending, and only a person can approve and send it through PayPal.

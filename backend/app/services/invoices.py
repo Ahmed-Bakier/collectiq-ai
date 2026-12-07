@@ -1,4 +1,4 @@
-"""Invoice service: maps PayPal data to CollectIQ's invoice models."""
+"""Invoice service: maps PayPal data to Owlvoice's invoice models."""
 
 from app.integrations.paypal.invoices import MAX_PAGE_SIZE, PayPalInvoicesAPI
 from app.integrations.paypal.schemas import PayPalBillingInfo, PayPalInvoice

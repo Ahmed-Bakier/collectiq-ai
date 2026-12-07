@@ -58,10 +58,10 @@ export function DashboardPage() {
         }
       />
 
-      <section className="mb-6 rounded-xl bg-navy p-5 text-white shadow-sm">
+      <section className="mb-6 rounded-xl bg-inverse p-5 text-white shadow-sm">
         <div className="flex items-center gap-2 text-sm font-medium text-white/80">
-          <Sparkles className="size-4 text-accent" aria-hidden />
-          Ask CollectIQ
+          <Sparkles className="size-4 text-ai" aria-hidden />
+          Ask Owlvoice
         </div>
         <form onSubmit={handleSubmit} className="mt-3 flex flex-col gap-2 sm:flex-row">
           <label htmlFor="dashboard-prompt" className="sr-only">
@@ -72,11 +72,11 @@ export function DashboardPage() {
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
             placeholder="e.g. Which invoices need my attention this week?"
-            className="flex-1 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="flex-1 rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-white/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-navy hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-inverse hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
             Ask agent <ArrowRight className="size-4" aria-hidden />
           </button>
@@ -87,7 +87,7 @@ export function DashboardPage() {
               key={suggestion}
               type="button"
               onClick={() => askAgent(suggestion)}
-              className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/80 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/80 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               {suggestion}
             </button>
@@ -151,11 +151,11 @@ function DashboardContent({ data }: { data: InvoiceAnalysisResponse }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
-          <CardTitle title="Needs attention" subtitle="Ranked by CollectIQ's deterministic priority score" />
+          <CardTitle title="Needs attention" subtitle="Ranked by Owlvoice's deterministic priority score" />
           {attention.length === 0 ? (
             <EmptyState title="Nothing needs attention" description="All open invoices are on track." />
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-neutral-100">
               {attention.map((item) => (
                 <AttentionRow key={item.invoice.id} item={item} />
               ))}
@@ -167,7 +167,7 @@ function DashboardContent({ data }: { data: InvoiceAnalysisResponse }) {
           <CardTitle
             title="Recent invoices"
             action={
-              <Link to="/invoices" className="text-xs font-medium text-brand hover:underline">
+              <Link to="/invoices" className="text-xs font-medium text-brand-ink hover:underline">
                 View all
               </Link>
             }
@@ -175,7 +175,7 @@ function DashboardContent({ data }: { data: InvoiceAnalysisResponse }) {
           {recent.length === 0 ? (
             <EmptyState title="No invoices yet" description="Invoices created in PayPal Sandbox appear here." />
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-neutral-100">
               {recent.map((item) => (
                 <li key={item.invoice.id} className="flex items-center justify-between gap-3 px-5 py-3">
                   <div className="min-w-0">

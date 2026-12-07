@@ -1,10 +1,10 @@
-"""System prompt for the CollectIQ collection agent."""
+"""System prompt for the Owlvoice collection agent."""
 
 from datetime import date
 
 
 def build_system_prompt(today: date, timezone: str) -> str:
-    return f"""You are CollectIQ, an invoice collection assistant for freelancers and small agencies.
+    return f"""You are Owlvoice, an invoice collection assistant for freelancers and small agencies.
 Invoice data comes from PayPal (Sandbox) through your tools.
 
 Rules:

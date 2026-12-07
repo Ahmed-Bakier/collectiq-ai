@@ -21,7 +21,7 @@ async def list_invoices(
     page: Annotated[int, Query(ge=1, le=1000)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> InvoiceListResponse:
-    """List invoices from PayPal, normalized for the CollectIQ UI."""
+    """List invoices from PayPal, normalized for the Owlvoice UI."""
     return await service.list_invoices(page=page, page_size=page_size)
 
 

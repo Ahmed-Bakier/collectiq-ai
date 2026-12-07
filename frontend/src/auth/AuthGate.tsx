@@ -1,8 +1,31 @@
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClerkProvider, SignIn, TaskChooseOrganization, useAuth } from "@clerk/react";
+import { OwlvoiceLogo } from "../components/brand/OwlvoiceLogo";
 import { LoadingState } from "../components/common/ui";
 import { CLERK_PUBLISHABLE_KEY, signInEnabled } from "./clerk";
+
+// Owlvoice colors and font for Clerk's sign-in, workspace and account screens.
+const CLERK_APPEARANCE = {
+  variables: {
+    colorPrimary: "#FF754A",
+    colorPrimaryForeground: "#121212",
+    colorForeground: "#121212",
+    colorMutedForeground: "#6B6B6B",
+    colorBackground: "#FDFDFD",
+    colorRing: "#B03F1C",
+    colorDanger: "#D13D3A",
+    fontFamily: '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif',
+    borderRadius: "0.75rem",
+  },
+  elements: {
+    // Our own logo already sits above the card, so Clerk's copy would repeat it.
+    logoBox: { display: "none" },
+    // Orange text is too light on white; links use the darker brand ink.
+    formFieldAction: { color: "#B03F1C" },
+    footerActionLink: { color: "#B03F1C" },
+  },
+};
 
 function newQueryClient(): QueryClient {
   return new QueryClient({
@@ -16,7 +39,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     return <WorkspaceScope>{children}</WorkspaceScope>;
   }
   return (
-    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} afterSignOutUrl="/">
+    <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY} afterSignOutUrl="/" appearance={CLERK_APPEARANCE}>
       <SignedInWithWorkspace>{children}</SignedInWithWorkspace>
     </ClerkProvider>
   );
@@ -61,12 +84,8 @@ function WorkspaceScope({ children }: { children: ReactNode }) {
 function CenteredScreen({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-surface px-4 py-10 font-sans text-ink">
-      <div className="flex items-center gap-2.5">
-        <div aria-hidden className="grid size-9 place-items-center rounded-lg bg-accent text-sm font-bold text-white">
-          CQ
-        </div>
-        <p className="text-lg font-semibold">CollectIQ AI</p>
-      </div>
+      <OwlvoiceLogo size="lg" />
+      <p className="-mt-3 text-sm text-muted">Your invoices, watched. Your clients, asked kindly.</p>
       {children}
     </div>
   );
