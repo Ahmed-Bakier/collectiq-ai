@@ -9,8 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.agent.agent import CollectionAgent
 from app.agent.dependencies import get_llm
 from app.agent.llm import LLM
-from app.api.dependencies import get_invoice_service, get_today
-from app.core.config import get_settings
+from app.api.dependencies import get_invoice_service, get_today, get_workspace_timezone
 from app.api.workspace import get_session
 from app.schemas.agent import AgentRunRequest, AgentRunResponse
 from app.services.actions import save_agent_run
@@ -26,6 +25,7 @@ async def create_agent_run(
     llm: Annotated[LLM, Depends(get_llm)],
     service: Annotated[InvoiceService, Depends(get_invoice_service)],
     today: Annotated[date, Depends(get_today)],
+    timezone: Annotated[str, Depends(get_workspace_timezone)],
     session: Annotated[AsyncSession, Depends(get_session)],
 ) -> AgentRunResponse:
     """Run the collection agent. Proposed actions are stored, never executed here."""
@@ -33,7 +33,7 @@ async def create_agent_run(
         llm,
         service,
         today=today,
-        timezone=get_settings().business_timezone,
+        timezone=timezone,
         last_reminders=await last_reminders(session),
     )
     result = await agent.run(request.message)

@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.config import get_settings
 from app.db.base import Base
 from app.db.tenancy import WorkspaceScoped
 from app.db.types import UTCDateTime, utc_now
@@ -20,6 +21,11 @@ from app.schemas.actions import ApprovalStatus, ExecutionStatus, VerificationSta
 def new_webhook_key() -> str:
     """A random, URL-safe key (256 bits) that identifies one workspace's webhook URL."""
     return secrets.token_urlsafe(32)
+
+
+def default_timezone() -> str:
+    """New workspaces start in the server's BUSINESS_TIMEZONE until an admin changes it."""
+    return get_settings().business_timezone
 
 
 class WorkspaceRecord(Base):
@@ -35,6 +41,8 @@ class WorkspaceRecord(Base):
     # every other workspace connects its own PayPal account.
     uses_platform_paypal: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    # IANA timezone (e.g. America/New_York) that defines "today": due dates, overdue days, autopilot.
+    timezone: Mapped[str] = mapped_column(String(64), default=default_timezone)
 
 
 class AgentRunRecord(WorkspaceScoped, Base):

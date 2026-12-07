@@ -38,6 +38,7 @@ class AuditEventType(StrEnum):
     PAYPAL_DISCONNECTED = "paypal_disconnected"
     PAYMENT_NOTIFICATIONS_ENABLED = "payment_notifications_enabled"
     PAYMENT_NOTIFICATIONS_FAILED = "payment_notifications_failed"
+    WORKSPACE_SETTINGS_CHANGED = "workspace_settings_changed"
 
 
 class AuditEventResponse(BaseModel):

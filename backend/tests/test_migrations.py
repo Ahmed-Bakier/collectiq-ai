@@ -118,6 +118,24 @@ def test_existing_paypal_connections_get_their_own_webhook_keys(tmp_path: Path) 
     engine.dispose()
 
 
+def test_existing_workspaces_keep_the_server_timezone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from alembic import command
+
+    monkeypatch.setattr(get_settings(), "business_timezone", "America/Chicago")
+    database = tmp_path / "timezones.db"
+    config = alembic_config(sqlite_url(database))
+    command.upgrade(config, "0005_webhook_registration")
+
+    command.upgrade(config, "head")
+
+    engine = create_engine(sqlite_url(database))
+    with engine.connect() as connection:
+        zones = connection.execute(text("SELECT timezone FROM workspaces")).scalars().all()
+    engine.dispose()
+    assert zones == ["America/Chicago"]  # The default workspace, created by migration 0002.
+    assert schema_differences(database) == []
+
+
 def test_empty_version_table_is_treated_as_no_history(tmp_path: Path) -> None:
     """`alembic check` on a pre-Alembic database leaves an empty alembic_version table behind."""
     database = tmp_path / "checked.db"
