@@ -17,16 +17,16 @@ import { clientName, formatDate, formatMoney } from "../lib/format";
 // AG Grid Community (MIT) with all community features.
 const GRID_MODULES = [AllCommunityModule];
 
-// AG Grid theme aligned with the CollectIQ design tokens.
-const collectiqGridTheme = themeQuartz.withParams({
-  accentColor: "#2563EB",
-  fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
-  foregroundColor: "#172B4D",
-  headerBackgroundColor: "#F8FAFC",
-  headerTextColor: "#64748B",
-  borderColor: "#E2E8F0",
-  rowHoverColor: "#F1F5F9",
-  wrapperBorderRadius: 12,
+// AG Grid theme aligned with the Owlvoice design tokens.
+const owlvoiceGridTheme = themeQuartz.withParams({
+  accentColor: "#FF754A",
+  fontFamily: '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif',
+  foregroundColor: "#121212",
+  headerBackgroundColor: "#F3F3F3",
+  headerTextColor: "#6B6B6B",
+  borderColor: "#E2E2E2",
+  rowHoverColor: "#FFF3EE",
+  wrapperBorderRadius: 16,
 });
 
 type FilterKey = "all" | "action" | "overdue" | "due_soon" | "draft" | "closed";
@@ -77,9 +77,9 @@ function AskAgentCell({ data }: ICellRendererParams<AnalyzedInvoice>) {
     <button
       type="button"
       onClick={() => navigate(`/assistant?q=${encodeURIComponent(question)}`)}
-      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-ink hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+      className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs font-medium text-ink hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
-      <Sparkles className="size-3.5 text-accent" aria-hidden />
+      <Sparkles className="size-3.5 text-ai" aria-hidden />
       Ask agent
     </button>
   );
@@ -171,9 +171,9 @@ export function InvoicesPage() {
         actions={
           <button
             type="button"
-            onClick={() => gridRef.current?.api.exportDataAsCsv({ fileName: "collectiq-invoices.csv" })}
+            onClick={() => gridRef.current?.api.exportDataAsCsv({ fileName: "owlvoice-invoices.csv" })}
             disabled={!analysis.data}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-ink hover:bg-slate-50 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm font-medium text-ink hover:bg-neutral-50 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <Download className="size-4" aria-hidden />
             Export CSV
@@ -192,8 +192,8 @@ export function InvoicesPage() {
                 type="button"
                 aria-pressed={active}
                 onClick={() => setFilter(option.key)}
-                className={`rounded-full border px-3 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${
-                  active ? "border-navy bg-navy text-white" : "border-slate-200 bg-white text-ink hover:bg-slate-50"
+                className={`rounded-full border px-3 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus ${
+                  active ? "border-inverse bg-inverse text-white" : "border-neutral-200 bg-white text-ink hover:bg-neutral-50"
                 }`}
               >
                 {option.label} <span className={active ? "text-white/70" : "text-muted"}>{count}</span>
@@ -208,7 +208,7 @@ export function InvoicesPage() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search client, invoice, status…"
-            className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           />
         </label>
       </div>
@@ -219,7 +219,7 @@ export function InvoicesPage() {
         <AgGridProvider modules={GRID_MODULES}>
           <AgGridReact<AnalyzedInvoice>
             ref={gridRef}
-            theme={collectiqGridTheme}
+            theme={owlvoiceGridTheme}
             rowData={rows}
             columnDefs={columnDefs}
             defaultColDef={defaultColDef}

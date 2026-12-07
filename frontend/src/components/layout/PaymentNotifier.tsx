@@ -61,7 +61,7 @@ export function PaymentNotifier() {
             type="button"
             aria-label="Dismiss"
             onClick={() => setToasts((current) => current.filter((toast) => toast.id !== event.id))}
-            className="rounded p-0.5 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="rounded p-0.5 text-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >
             <X className="size-4" aria-hidden />
           </button>

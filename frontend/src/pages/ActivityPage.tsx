@@ -8,9 +8,9 @@ import { formatDateTime } from "../lib/format";
 type ActorFilter = "all" | AuditEvent["actor"];
 
 const ACTOR_STYLES: Record<AuditEvent["actor"], string> = {
-  user: "bg-brand/10 text-brand ring-brand/20",
-  agent: "bg-accent/10 text-accent ring-accent/20",
-  system: "bg-slate-100 text-slate-600 ring-slate-200",
+  user: "bg-brand-soft text-brand-ink ring-brand/20",
+  agent: "bg-ai-soft text-ai-ink ring-ai/20",
+  system: "bg-neutral-100 text-neutral-600 ring-neutral-200",
 };
 
 const EVENT_LABELS: Record<string, string> = {
@@ -44,7 +44,7 @@ const EVENT_TONES: Record<string, string> = {
   execution_failed: "text-danger",
   execution_blocked: "text-danger",
   execution_outcome_unknown: "text-warning",
-  action_approved: "text-brand",
+  action_approved: "text-brand-ink",
   action_rejected: "text-muted",
 };
 
@@ -64,7 +64,7 @@ export function ActivityPage() {
             <select
               value={actor}
               onChange={(event) => setActor(event.target.value as ActorFilter)}
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+              className="rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
               <option value="all">All</option>
               <option value="user">User</option>
@@ -84,7 +84,7 @@ export function ActivityPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-muted">
+                <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-muted">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">Time</th>
                     <th scope="col" className="px-4 py-3 font-medium">Actor</th>
@@ -93,7 +93,7 @@ export function ActivityPage() {
                     <th scope="col" className="px-4 py-3 font-medium">Invoice</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-neutral-100">
                   {events.map((event) => (
                     <tr key={event.id} className="align-top">
                       <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-muted">

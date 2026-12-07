@@ -5,11 +5,11 @@ import { usePaymentLink } from "../../api/hooks";
 import { formatMoney } from "../../lib/format";
 
 const SMALL_BUTTON =
-  "inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40";
+  "inline-flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus";
 
 /**
  * PayPal's own payment page for the invoice: a QR code, copy, and sharing through the
- * user's own apps (nothing is sent automatically). CollectIQ never shares any other link.
+ * user's own apps (nothing is sent automatically). Owlvoice never shares any other link.
  */
 export function PaymentLinkPanel({ invoiceId, message }: { invoiceId: string; message?: string | null }) {
   const [open, setOpen] = useState(false);
@@ -55,19 +55,19 @@ export function PaymentLinkPanel({ invoiceId, message }: { invoiceId: string; me
   }
 
   return (
-    <section aria-label="Payment link and QR code" className="flex flex-wrap items-start gap-4 rounded-lg border border-slate-200 p-3">
+    <section aria-label="Payment link and QR code" className="flex flex-wrap items-start gap-4 rounded-lg border border-neutral-200 p-3">
       <img
         src={data.qr_svg_data_uri}
         alt={`QR code that opens PayPal's payment page for invoice ${number}`}
         width={132}
         height={132}
-        className="rounded-md border border-slate-200 bg-white"
+        className="rounded-md border border-neutral-200 bg-white"
       />
       <div className="min-w-0 flex-1 space-y-2">
         <div>
           <p className="text-sm font-medium text-ink">Pay with PayPal: {formatMoney(data.amount_due, data.currency_code)}</p>
           <p className="text-xs text-muted">
-            Scan or share. This opens PayPal&apos;s own page for invoice {number}; CollectIQ never shares any other link.
+            Scan or share. This opens PayPal&apos;s own page for invoice {number}; Owlvoice never shares any other link.
           </p>
         </div>
         <p className="truncate font-mono text-xs text-ink" title={data.pay_url}>

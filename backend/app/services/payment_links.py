@@ -1,6 +1,6 @@
 """Payment links and QR codes for sent invoices.
 
-The only link CollectIQ ever shares is PayPal's own hosted page for that exact
+The only link Owlvoice ever shares is PayPal's own hosted page for that exact
 invoice: it must be https, on a PayPal host, and contain the invoice ID.
 """
 

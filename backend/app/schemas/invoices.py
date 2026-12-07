@@ -1,4 +1,4 @@
-"""Public invoice API models used by the CollectIQ frontend."""
+"""Public invoice API models used by the Owlvoice frontend."""
 
 from datetime import date
 from decimal import Decimal

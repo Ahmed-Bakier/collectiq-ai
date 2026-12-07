@@ -50,7 +50,7 @@ function ClientCard({ insight, onAsk }: { insight: ClientInsight; onAsk: () => v
   const rate = insight.on_time_rate;
 
   return (
-    <li className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <li className="flex flex-col rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate font-semibold text-ink">{insight.client}</h2>
@@ -70,8 +70,8 @@ function ClientCard({ insight, onAsk }: { insight: ClientInsight; onAsk: () => v
               : `${Math.round(rate * 100)}% (${insight.on_time_count} of ${insight.paid_count})`}
           </span>
         </div>
-        <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-accent/15">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${(rate ?? 0) * 100}%` }} />
+        <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-brand-soft">
+          <div className="h-full rounded-full bg-brand" style={{ width: `${(rate ?? 0) * 100}%` }} />
         </div>
       </div>
 
@@ -90,7 +90,7 @@ function ClientCard({ insight, onAsk }: { insight: ClientInsight; onAsk: () => v
       <button
         type="button"
         onClick={onAsk}
-        className="mt-4 inline-flex items-center justify-center gap-1.5 self-start rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        className="mt-4 inline-flex items-center justify-center gap-1.5 self-start rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <MessageSquare className="size-3.5" aria-hidden />
         Ask the agent about this client

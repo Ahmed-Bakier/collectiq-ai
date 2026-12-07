@@ -33,7 +33,7 @@ function LegendKey({ swatch, label }: { swatch: string; label: string }) {
   );
 }
 
-/** Weekly stacked columns: expected (accent) and at-risk (warning). Display only, no money math. */
+/** Weekly stacked columns: expected (brand orange) and at-risk (ink). Display only, no money math. */
 export function ForecastChart({ forecast }: { forecast: CashFlowForecast }) {
   const currency = forecast.currency_code ?? "USD";
   const bars = forecast.buckets.map((bucket) => {
@@ -51,8 +51,8 @@ export function ForecastChart({ forecast }: { forecast: CashFlowForecast }) {
         Expected collections per week for the next {forecast.horizon_days} days
       </figcaption>
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-        <LegendKey swatch="bg-accent" label="Expected" />
-        <LegendKey swatch="bg-warning" label="At risk (high-risk client or 21+ days overdue)" />
+        <LegendKey swatch="bg-brand" label="Expected" />
+        <LegendKey swatch="bg-inverse" label="At risk (high-risk client or 21+ days overdue)" />
       </div>
 
       <div className="flex gap-2">
@@ -71,7 +71,7 @@ export function ForecastChart({ forecast }: { forecast: CashFlowForecast }) {
         <div className="relative flex-1">
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0" style={{ height: PLOT_HEIGHT }}>
             {ticks.map((tick) => (
-              <div key={tick} className="absolute inset-x-0 border-t border-slate-200" style={{ top: position(tick) }} />
+              <div key={tick} className="absolute inset-x-0 border-t border-neutral-200" style={{ top: position(tick) }} />
             ))}
           </div>
 
@@ -84,16 +84,16 @@ export function ForecastChart({ forecast }: { forecast: CashFlowForecast }) {
                   bucket.at_risk_amount,
                   currency,
                 )} at risk, ${bucket.invoice_count} invoice(s)`}
-                className="group relative flex flex-col items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className="group relative flex flex-col items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 <div className="flex w-full items-end justify-center" style={{ height: PLOT_HEIGHT }}>
                   <div className="relative flex w-6 flex-col gap-[2px]" style={{ height: `${(total / max) * 100}%` }}>
                     <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap text-[11px] font-medium tabular-nums text-ink">
                       {axisLabel(total, currency)}
                     </span>
-                    {atRisk > 0 && <div className="rounded-t-[4px] bg-warning" style={{ flexGrow: atRisk }} />}
+                    {atRisk > 0 && <div className="rounded-t-[4px] bg-inverse" style={{ flexGrow: atRisk }} />}
                     {expected > 0 && (
-                      <div className={`bg-accent ${atRisk > 0 ? "" : "rounded-t-[4px]"}`} style={{ flexGrow: expected }} />
+                      <div className={`bg-brand ${atRisk > 0 ? "" : "rounded-t-[4px]"}`} style={{ flexGrow: expected }} />
                     )}
                   </div>
                 </div>
@@ -101,7 +101,7 @@ export function ForecastChart({ forecast }: { forecast: CashFlowForecast }) {
 
                 <div
                   role="tooltip"
-                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden w-52 -translate-x-1/2 rounded-lg bg-navy px-3 py-2 text-xs text-white shadow-lg group-hover:block group-focus-visible:block"
+                  className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden w-52 -translate-x-1/2 rounded-lg bg-inverse px-3 py-2 text-xs text-white shadow-lg group-hover:block group-focus-visible:block"
                 >
                   <p className="font-semibold">{bucket.label}</p>
                   <p className="mt-1 flex justify-between gap-3">
@@ -124,7 +124,7 @@ export function ForecastChart({ forecast }: { forecast: CashFlowForecast }) {
       </div>
 
       <details className="mt-4">
-        <summary className="cursor-pointer text-xs font-medium text-brand">View as table</summary>
+        <summary className="cursor-pointer text-xs font-medium text-brand-ink">View as table</summary>
         <table className="mt-2 w-full text-left text-xs">
           <thead className="text-muted">
             <tr>
@@ -134,7 +134,7 @@ export function ForecastChart({ forecast }: { forecast: CashFlowForecast }) {
               <th scope="col" className="py-1 font-medium">Invoices</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-neutral-100">
             {forecast.buckets.map((bucket) => (
               <tr key={bucket.label}>
                 <td className="py-1 pr-3 text-ink">{bucket.label}</td>

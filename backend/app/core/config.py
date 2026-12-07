@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     )
 
     # Application
-    app_name: str = "CollectIQ AI"
+    app_name: str = "Owlvoice"
     app_env: Literal["development", "test", "production"] = "development"
     frontend_origin: str = "http://localhost:5173"
 

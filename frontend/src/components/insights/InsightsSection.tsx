@@ -8,7 +8,7 @@ import { Card, CardTitle, EmptyState, ErrorState, LoadingState } from "../common
 import { ForecastChart } from "./ForecastChart";
 import { RiskBadge } from "./RiskBadge";
 
-const LINK = "text-xs font-medium text-brand hover:underline";
+const LINK = "text-xs font-medium text-brand-ink hover:underline";
 
 /** Dashboard section: 30-day forecast, clients to watch and autopilot status. */
 export function InsightsSection() {
@@ -54,7 +54,7 @@ function ForecastBody({ forecast }: { forecast: CashFlowForecast }) {
     <>
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Figure label="Expected in 30 days" value={formatMoney(forecast.expected_within_horizon, currency)} />
-        <Figure label="At risk" value={formatMoney(forecast.at_risk_amount, currency)} swatch="bg-warning" />
+        <Figure label="At risk" value={formatMoney(forecast.at_risk_amount, currency)} swatch="bg-inverse" />
         <Figure label="Later or no due date" value={formatMoney(String(laterOrUnscheduled), currency)} />
       </dl>
       <div className="mt-6">
@@ -86,7 +86,7 @@ function ClientsToWatch({ clients, loading }: { clients: ClientInsight[] | undef
       ) : watch.length === 0 ? (
         <EmptyState title="No late payers" description="Every client with payment history pays on time." />
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-neutral-100">
           {watch.map((client) => (
             <li key={client.client} className="flex items-start justify-between gap-3 px-5 py-3">
               <div className="min-w-0">

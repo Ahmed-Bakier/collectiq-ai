@@ -1,4 +1,11 @@
-# CollectIQ AI
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/owlvoice-wordmark-on-dark.svg">
+  <img src="docs/images/owlvoice-wordmark.svg" alt="Owlvoice" height="56">
+</picture>
+
+# Owlvoice
+
+_Formerly **CollectIQ AI**, first built for the "Build What's Next with PayPal and AI" hackathon._
 
 > **The trusted AI collections teammate for freelancers and small agencies who get paid through PayPal.**
 > It watches every invoice, decides who to nudge and how, drafts the message, and waits for your one-click approval.
@@ -11,17 +18,17 @@ Built for the **"Build What's Next with PayPal and AI"** hackathon. PayPal Sandb
 
 **AI proposes · you decide · PayPal executes.**
 
-![CollectIQ user lifecycle](docs/images/lifecycle.png)
+![Owlvoice user lifecycle](docs/images/lifecycle.png)
 
 ---
 
 ## Table of contents
 
 1. [The problem](#the-problem)
-2. [What CollectIQ does](#what-collectiq-does)
+2. [What Owlvoice does](#what-owlvoice-does)
 3. [How PayPal is used](#how-paypal-is-used)
 4. [How AI is used](#how-ai-is-used)
-5. [CollectIQ as an MCP server](#collectiq-as-an-mcp-server)
+5. [Owlvoice as an MCP server](#owlvoice-as-an-mcp-server)
 6. [Trust and safety](#trust-and-safety)
 7. [Architecture](#architecture)
 8. [Try the live demo](#try-the-live-demo)
@@ -48,7 +55,7 @@ Accounts-receivable automation exists, but it is built for finance teams with ER
 
 Handing this to an AI agent raises a second problem: **trust**. An agent that writes to clients and touches money must not be able to send the wrong thing, spam a client, or be tricked into telling a client to pay a different bank account.
 
-## What CollectIQ does
+## What Owlvoice does
 
 | Feature | What you get |
 |---|---|
@@ -56,17 +63,17 @@ Handing this to an AI agent raises a second problem: **trust**. An agent that wr
 | **Collection Autopilot** | A deterministic playbook decides **which** invoices need action, **what** action and **which tone** (friendly → firm → final notice, one step firmer for clients who usually pay late). The AI only drafts the message, with safe templates as fallback. Optional schedule, kill switch, and a strict auto-approve policy (off by default). |
 | **Client payment intelligence** | Per-client on-time rate, average days late and an explainable risk level (low / medium / high / new), computed from **payment history recorded in PayPal**. |
 | **30-day cash-flow forecast** | Expected collections per week, where each invoice's expected date is its due date plus that client's average delay, with the at-risk amount shown separately. |
-| **Approvals** | Every proposal shows the reason, the client message and the **exact PayPal parameters**. Edit the message, or ask the AI to rewrite it in another tone or language (English, Arabic, Spanish, French, German, Portuguese). Any change creates a new version that needs a new approval. Then execute: CollectIQ re-checks PayPal, executes once and verifies the result. |
-| **Real-time payments** 🆕 | **PayPal webhooks** tell CollectIQ the moment an invoice is paid. The signature is verified with PayPal, the invoice is re-read, the payment is recorded, any pending reminder for that invoice is withdrawn, and the app shows a **"Payment received"** notification. |
-| **Payment links & QR codes** 🆕 | For a sent, unpaid invoice, CollectIQ shows **PayPal's own payment page** as a link and a QR code, validated before it is shown. Copy it, share it on WhatsApp or by email, or open it in PayPal. |
-| **MCP server for other AI agents** 🆕 | Claude Desktop (or any MCP client) can read invoices, client insights and payment links, and **propose** actions through CollectIQ, with the same guardrails and the same human approval. See [CollectIQ as an MCP server](#collectiq-as-an-mcp-server). |
+| **Approvals** | Every proposal shows the reason, the client message and the **exact PayPal parameters**. Edit the message, or ask the AI to rewrite it in another tone or language (English, Arabic, Spanish, French, German, Portuguese). Any change creates a new version that needs a new approval. Then execute: Owlvoice re-checks PayPal, executes once and verifies the result. |
+| **Real-time payments** 🆕 | **PayPal webhooks** tell Owlvoice the moment an invoice is paid. The signature is verified with PayPal, the invoice is re-read, the payment is recorded, any pending reminder for that invoice is withdrawn, and the app shows a **"Payment received"** notification. |
+| **Payment links & QR codes** 🆕 | For a sent, unpaid invoice, Owlvoice shows **PayPal's own payment page** as a link and a QR code, validated before it is shown. Copy it, share it on WhatsApp or by email, or open it in PayPal. |
+| **MCP server for other AI agents** 🆕 | Claude Desktop (or any MCP client) can read invoices, client insights and payment links, and **propose** actions through Owlvoice, with the same guardrails and the same human approval. See [Owlvoice as an MCP server](#owlvoice-as-an-mcp-server). |
 | **Safety & trust page** | Guardrails plus live evidence from the audit trail (headline: **PayPal writes without an approval: 0**) and a "Try it" box that runs the message safety check on any text. |
 | **Invoices** | All PayPal invoices in an AG Grid table with filters, search, CSV export and "ask the agent about this invoice". |
 | **Activity Log** | Append-only audit trail of every request, tool call, proposal, decision, execution, verification, webhook and payment, with its actor (you, the agent or the system). |
 
 ## How PayPal is used
 
-PayPal is the system of record. CollectIQ stores only its own proposals, the audit trail and processed webhook IDs; invoice data is always read live from PayPal.
+PayPal is the system of record. Owlvoice stores only its own proposals, the audit trail and processed webhook IDs; invoice data is always read live from PayPal.
 
 | PayPal capability | Endpoint | Used for |
 |---|---|---|
@@ -108,9 +115,9 @@ The design rule is simple: **AI interprets and writes; deterministic code decide
 
 The agent never has a tool that writes to PayPal. Details: [docs/architecture/AGENT_DESIGN.md](docs/architecture/AGENT_DESIGN.md).
 
-## CollectIQ as an MCP server
+## Owlvoice as an MCP server
 
-CollectIQ also exposes its collections brain to **other AI agents** through the [Model Context Protocol](https://modelcontextprotocol.io) at `/mcp/` (Streamable HTTP, bearer token).
+Owlvoice also exposes its collections brain to **other AI agents** through the [Model Context Protocol](https://modelcontextprotocol.io) at `/mcp/` (Streamable HTTP, bearer token).
 
 | MCP tool | Type | What it does |
 |---|---|---|
@@ -123,9 +130,9 @@ CollectIQ also exposes its collections brain to **other AI agents** through the 
 
 There is **no execute or approve tool**. A proposal from an external agent lands on the Approvals page as pending, and every MCP call is audited as `MCP client: …`.
 
-![Claude Desktop working with CollectIQ through MCP](docs/images/mcp.png)
+![Claude Desktop working with Owlvoice through MCP](docs/images/mcp.png)
 
-**Verified with Claude Desktop:** asked *"Which CollectIQ invoices are overdue? Propose a reminder for the most overdue one."*, Claude listed the two overdue invoices, proposed a reminder for the most overdue one, had its first draft **rejected by the message safety check** because it contained a link, rewrote it, and the proposal appeared as pending in CollectIQ. Setup for Claude Desktop, Claude Code and MCP Inspector: [docs/MCP.md](docs/MCP.md).
+**Verified with Claude Desktop:** asked *"Which Owlvoice invoices are overdue? Propose a reminder for the most overdue one."*, Claude listed the two overdue invoices, proposed a reminder for the most overdue one, had its first draft **rejected by the message safety check** because it contained a link, rewrote it, and the proposal appeared as pending in Owlvoice. Setup for Claude Desktop, Claude Code and MCP Inspector: [docs/MCP.md](docs/MCP.md).
 
 ## Trust and safety
 
@@ -152,7 +159,7 @@ There is **no execute or approve tool**. A proposal from an external agent lands
 
 ## Architecture
 
-![CollectIQ architecture](docs/images/architecture.png)
+![Owlvoice architecture](docs/images/architecture.png)
 
 **Lifecycle of one action** (the same gate for the AI Assistant, Autopilot and MCP clients):
 
@@ -161,7 +168,7 @@ There is **no execute or approve tool**. A proposal from an external agent lands
 ```mermaid
 sequenceDiagram
     participant AI as AI agent / Autopilot / MCP client
-    participant B as CollectIQ backend
+    participant B as Owlvoice backend
     participant H as You
     participant P as PayPal Sandbox
     AI->>B: propose_action(invoice, action, message)
@@ -206,7 +213,7 @@ More detail: [PAYPAL_INTEGRATION.md](docs/architecture/PAYPAL_INTEGRATION.md) ·
 6. **Real-time payment:** when a Sandbox invoice is paid, PayPal calls the webhook and a **"Payment received"** notification appears within seconds; the payment is visible in the Activity Log.
 7. **Safety:** read the live evidence and paste a suspicious message into **Try it**.
 
-Notes on the free hosting: the first request after 15 idle minutes can take 30 to 60 seconds (the instance wakes up). The SQLite database is reset when the service restarts, so the Activity Log starts empty; invoice data is unaffected because it lives in PayPal. AI requests are limited per visitor per hour to protect the free AI quota. The live MCP endpoint needs the owner's token; to try MCP yourself, run CollectIQ locally with your own `MCP_API_TOKEN` (see below).
+Notes on the free hosting: the first request after 15 idle minutes can take 30 to 60 seconds (the instance wakes up). The SQLite database is reset when the service restarts, so the Activity Log starts empty; invoice data is unaffected because it lives in PayPal. AI requests are limited per visitor per hour to protect the free AI quota. The live MCP endpoint needs the owner's token; to try MCP yourself, run Owlvoice locally with your own `MCP_API_TOKEN` (see below).
 
 ## Run it locally
 
@@ -255,7 +262,7 @@ VITE_CLERK_PUBLISHABLE_KEY=pk_test_...
 
 In production (`APP_ENV=production`) the API refuses all requests until `CLERK_SECRET_KEY` is set.
 
-**Each workspace connects its own PayPal app.** Workspace admins open **Integrations → Your PayPal account** and paste the Client ID and Secret of a PayPal Sandbox app. CollectIQ checks them with PayPal (including the Invoicing scope) before saving, stores the Secret encrypted, and never sends it back to the browser. Only the default workspace may fall back to the PayPal app in `backend/.env`. Encryption needs a key:
+**Each workspace connects its own PayPal app.** Workspace admins open **Integrations → Your PayPal account** and paste the Client ID and Secret of a PayPal Sandbox app. Owlvoice checks them with PayPal (including the Invoicing scope) before saving, stores the Secret encrypted, and never sends it back to the browser. Only the default workspace may fall back to the PayPal app in `backend/.env`. Encryption needs a key:
 
 ```bash
 python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
@@ -412,7 +419,7 @@ npm run build    # TypeScript + Vite production build
 |---|---|
 | **PayPal Invoicing API v2 + Webhooks (Sandbox)** | System of record: reading invoices and payments; sending invoices, reminders and recorded payments; real-time payment webhooks with signature verification; payment page links (see [How PayPal is used](#how-paypal-is-used)) |
 | **Google Gemini** (`gemini-3.6-flash`, fallback `gemini-3.5-flash`) | Agent reasoning with tool calling, explanations in the user's language, client message drafting and rewriting, via the OpenAI-compatible API and the OpenAI Python SDK |
-| **Model Context Protocol** (MCP Python SDK) | Exposes CollectIQ's read and propose tools to other AI agents; tested with **Claude Desktop** through `mcp-remote` |
+| **Model Context Protocol** (MCP Python SDK) | Exposes Owlvoice's read and propose tools to other AI agents; tested with **Claude Desktop** through `mcp-remote` |
 | **AG Grid Community** (sponsor) | Invoices table: filtering, sorting, quick search, CSV export, per-row "ask the agent" |
 | **Render** (sponsor) | Hosting of the live demo (Docker web service) |
 | **Postman** (sponsor) | API collection for judges and developers |
@@ -461,7 +468,7 @@ collectiq-ai/
 
 - ✅ PayPal webhooks (`INVOICING.INVOICE.PAID`) with signature verification and real-time notifications.
 - ✅ Payment links and QR codes from PayPal's own invoice page.
-- ✅ CollectIQ as an MCP server with the same approval gate, tested with Claude Desktop.
+- ✅ Owlvoice as an MCP server with the same approval gate, tested with Claude Desktop.
 
 **Roadmap**
 
