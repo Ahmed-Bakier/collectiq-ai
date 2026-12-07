@@ -78,6 +78,13 @@ export interface PayPalStatus {
   source: "workspace" | "platform" | null;
 }
 
+/**
+ * Whether PayPal reports paid and cancelled invoices right away.
+ * active: on. failed: the last setup failed. unavailable: the server has no public https address.
+ * not_set_up: not registered yet.
+ */
+export type PaymentNotificationStatus = "active" | "failed" | "unavailable" | "not_set_up";
+
 /** The workspace's own PayPal app. The secret is never sent back to the browser. */
 export interface PayPalConnection {
   connected: boolean;
@@ -88,6 +95,9 @@ export interface PayPalConnection {
   updated_at: string | null;
   platform_available: boolean;
   can_manage: boolean;
+  // Null when the workspace has no PayPal app it may use.
+  payment_notifications: PaymentNotificationStatus | null;
+  payment_notifications_error: string | null;
 }
 
 export interface ConnectPayPalRequest {

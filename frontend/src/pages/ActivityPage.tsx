@@ -36,6 +36,8 @@ const EVENT_LABELS: Record<string, string> = {
   webhook_received: "PayPal event",
   paypal_connected: "PayPal connected",
   paypal_disconnected: "PayPal disconnected",
+  payment_notifications_enabled: "Payment notifications on",
+  payment_notifications_failed: "Payment notifications failed",
 };
 
 const EVENT_TONES: Record<string, string> = {
@@ -44,6 +46,8 @@ const EVENT_TONES: Record<string, string> = {
   execution_failed: "text-danger",
   execution_blocked: "text-danger",
   execution_outcome_unknown: "text-warning",
+  payment_notifications_enabled: "text-success",
+  payment_notifications_failed: "text-danger",
   action_approved: "text-brand-ink",
   action_rejected: "text-muted",
 };

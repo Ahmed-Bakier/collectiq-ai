@@ -62,6 +62,18 @@ export function useDisconnectPayPal() {
   });
 }
 
+// Registers the workspace's PayPal webhook again; creates nothing if PayPal already has it.
+export function useSetUpPaymentNotifications() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch<PayPalConnection>("/integrations/paypal/webhook", { method: "POST" }),
+    onSuccess: (connection) => {
+      queryClient.setQueryData(["paypal-connection"], connection);
+      void queryClient.invalidateQueries({ queryKey: ["audit"] });
+    },
+  });
+}
+
 export function useActions(approvalStatus?: ApprovalStatus) {
   const query = approvalStatus ? `?approval_status=${approvalStatus}` : "";
   return useQuery({
