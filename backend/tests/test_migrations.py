@@ -82,6 +82,42 @@ def test_database_created_before_migrations_is_stamped_not_recreated(tmp_path: P
     assert schema_differences(database) == []
 
 
+def test_existing_paypal_connections_get_their_own_webhook_keys(tmp_path: Path) -> None:
+    from alembic import command
+
+    database = tmp_path / "connections.db"
+    config = alembic_config(sqlite_url(database))
+    command.upgrade(config, "0003_paypal_connections")
+    engine = create_engine(sqlite_url(database))
+    with engine.begin() as connection:
+        connection.execute(text("INSERT INTO workspaces (id, name, uses_platform_paypal, created_at) "
+                                "VALUES ('ws-2', 'Second', 0, '2026-12-01')"))
+        for row_id, workspace in ((1, "default"), (2, "ws-2")):
+            connection.execute(
+                text("INSERT INTO paypal_connections (id, environment, client_id, client_secret_encrypted, "
+                     "connected_by, created_at, updated_at, workspace_id) "
+                     "VALUES (:id, 'sandbox', 'client', 'secret', 'user', '2026-12-01', '2026-12-01', :workspace)"),
+                {"id": row_id, "workspace": workspace},
+            )
+    engine.dispose()
+
+    command.upgrade(config, "head")
+
+    engine = create_engine(sqlite_url(database))
+    with engine.connect() as connection:
+        keys = connection.execute(text("SELECT webhook_key FROM paypal_connections")).scalars().all()
+    engine.dispose()
+    assert len(set(keys)) == 2
+    assert all(key and len(key) == 43 for key in keys)
+    assert schema_differences(database) == []
+
+    command.downgrade(config, "0003_paypal_connections")  # The downgrade keeps the connections.
+    engine = create_engine(sqlite_url(database))
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT COUNT(*) FROM paypal_connections")).scalar() == 2
+    engine.dispose()
+
+
 def test_empty_version_table_is_treated_as_no_history(tmp_path: Path) -> None:
     """`alembic check` on a pre-Alembic database leaves an empty alembic_version table behind."""
     database = tmp_path / "checked.db"

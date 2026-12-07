@@ -4,6 +4,7 @@ PayPal stays the source of truth for invoices. These tables only record what
 Owlvoice proposed, what the user decided, and what was executed and verified.
 """
 
+import secrets
 from datetime import datetime
 from typing import Any
 
@@ -14,6 +15,11 @@ from app.db.base import Base
 from app.db.tenancy import WorkspaceScoped
 from app.db.types import UTCDateTime, utc_now
 from app.schemas.actions import ApprovalStatus, ExecutionStatus, VerificationStatus
+
+
+def new_webhook_key() -> str:
+    """A random, URL-safe key (256 bits) that identifies one workspace's webhook URL."""
+    return secrets.token_urlsafe(32)
 
 
 class WorkspaceRecord(Base):
@@ -127,6 +133,13 @@ class PayPalConnectionRecord(WorkspaceScoped, Base):
     connected_by: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    # The secret part of this workspace's webhook URL (/api/webhooks/paypal/{webhook_key}).
+    # Unguessable; kept out of the audit trail and of every API response.
+    webhook_key: Mapped[str] = mapped_column(String(64), unique=True, default=new_webhook_key)
+    # PayPal's ID for the webhook registered on this app; signatures are verified against it.
+    webhook_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Why the last attempt to register the webhook failed (safe to display); empty otherwise.
+    webhook_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
 
 class WebhookEventRecord(Base):
@@ -142,3 +155,5 @@ class WebhookEventRecord(Base):
     event_type: Mapped[str] = mapped_column(String(80))
     resource_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     received_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    # The workspace the event was processed for (tracing only; empty for older events).
+    workspace_id: Mapped[str | None] = mapped_column(String(36), nullable=True)

@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import get_settings
 from app.db.base import Base
-from app.db.tenancy import DEFAULT_WORKSPACE_ID, workspace_info
+from app.db.tenancy import ALL_WORKSPACES, DEFAULT_WORKSPACE_ID, workspace_info
 from app.db.types import utc_now
 
 logger = logging.getLogger(__name__)
@@ -61,6 +61,16 @@ async def get_directory_session() -> AsyncIterator[AsyncSession]:
     It has no workspace, so any read or write of workspace data through it fails.
     """
     async with get_sessionmaker()() as session:
+        yield session
+
+
+async def get_all_workspaces_session() -> AsyncIterator[AsyncSession]:
+    """FastAPI dependency: a session that reads across workspaces.
+
+    Only for finding which workspace a request without a user belongs to (a PayPal
+    webhook URL). The work itself then runs in that workspace's own session.
+    """
+    async with get_sessionmaker()(info={ALL_WORKSPACES: True}) as session:
         yield session
 
 

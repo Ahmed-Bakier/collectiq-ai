@@ -17,12 +17,24 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.api.workspace import get_default_workspace_session, get_session, get_workspace_id
+from app.api.workspace import (
+    get_default_workspace_session,
+    get_session,
+    get_webhook_session,
+    get_webhook_workspace_id,
+    get_workspace_id,
+)
 from app.core.config import get_settings
 from app.db import models  # noqa: F401  Register models on Base.metadata.
 from app.db.base import Base
-from app.db.session import ensure_default_workspace, get_directory_session, init_db, normalize_database_url
-from app.db.tenancy import DEFAULT_WORKSPACE_ID, workspace_info
+from app.db.session import (
+    ensure_default_workspace,
+    get_all_workspaces_session,
+    get_directory_session,
+    init_db,
+    normalize_database_url,
+)
+from app.db.tenancy import ALL_WORKSPACES, DEFAULT_WORKSPACE_ID, workspace_info
 from app.main import app
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "").strip()
@@ -63,9 +75,21 @@ def db_sessionmaker(tmp_path: Path) -> Iterator[async_sessionmaker[AsyncSession]
         async with directory_sessionmaker() as session:
             yield session
 
+    async def override_get_all_workspaces_session() -> AsyncIterator[AsyncSession]:
+        async with sessionmaker(info={ALL_WORKSPACES: True}) as session:
+            yield session
+
+    async def override_get_webhook_session(
+        workspace_id: Annotated[str, Depends(get_webhook_workspace_id)],
+    ) -> AsyncIterator[AsyncSession]:
+        async with sessionmaker(info=workspace_info(workspace_id)) as session:
+            yield session
+
     app.dependency_overrides[get_session] = override_get_session
     app.dependency_overrides[get_default_workspace_session] = override_get_default_workspace_session
     app.dependency_overrides[get_directory_session] = override_get_directory_session
+    app.dependency_overrides[get_all_workspaces_session] = override_get_all_workspaces_session
+    app.dependency_overrides[get_webhook_session] = override_get_webhook_session
     yield sessionmaker
     app.dependency_overrides.clear()
     asyncio.run(engine.dispose())

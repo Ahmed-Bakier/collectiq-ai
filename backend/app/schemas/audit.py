@@ -36,6 +36,8 @@ class AuditEventType(StrEnum):
     WEBHOOK_RECEIVED = "webhook_received"
     PAYPAL_CONNECTED = "paypal_connected"
     PAYPAL_DISCONNECTED = "paypal_disconnected"
+    PAYMENT_NOTIFICATIONS_ENABLED = "payment_notifications_enabled"
+    PAYMENT_NOTIFICATIONS_FAILED = "payment_notifications_failed"
 
 
 class AuditEventResponse(BaseModel):
