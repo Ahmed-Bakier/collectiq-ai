@@ -1,9 +1,16 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ExternalLink, KeyRound, Plug, RefreshCw } from "lucide-react";
+import { BellRing, ExternalLink, KeyRound, Plug, RefreshCw } from "lucide-react";
 import { errorMessage } from "../api/client";
-import { useConnectPayPal, useDisconnectPayPal, usePayPalConnection, usePayPalStatus } from "../api/hooks";
-import type { PayPalConnection, PayPalStatus } from "../api/types";
+import {
+  useConnectPayPal,
+  useDisconnectPayPal,
+  usePayPalConnection,
+  usePayPalStatus,
+  useSetUpPaymentNotifications,
+} from "../api/hooks";
+import type { PaymentNotificationStatus, PayPalConnection, PayPalStatus } from "../api/types";
 import { Card, ConnectionBadge, ErrorState, LoadingState, PageHeader } from "../components/common/ui";
+import { WorkspaceSettingsCard } from "../components/settings/WorkspaceSettingsCard";
 import { formatDateTime } from "../lib/format";
 
 const PRIMARY_BUTTON =
@@ -18,11 +25,12 @@ export function IntegrationsPage() {
     <div>
       <PageHeader
         title="Integrations"
-        description="Connections used by Owlvoice. Credentials stay on the server and are never sent to the browser."
+        description="PayPal connection and workspace settings. Credentials stay on the server and are never sent to the browser."
       />
       <div className="max-w-2xl space-y-6">
         <PayPalStatusCard />
         <PayPalConnectionCard />
+        <WorkspaceSettingsCard />
       </div>
     </div>
   );
@@ -133,6 +141,7 @@ function ConnectionBody({ connection }: { connection: PayPalConnection }) {
           <Field label="Environment" value={<span className="uppercase">{connection.environment}</span>} />
           <Field label="Connected" value={connection.updated_at ? formatDateTime(connection.updated_at) : "—"} />
         </dl>
+        <PaymentNotifications connection={connection} />
         {connection.can_manage ? (
           replacing ? (
             <ConnectForm onDone={() => setReplacing(false)} onCancel={() => setReplacing(false)} />
@@ -158,9 +167,81 @@ function ConnectionBody({ connection }: { connection: PayPalConnection }) {
           ? "This workspace uses the Owlvoice demo PayPal Sandbox app. Connect your own Sandbox app to work with your PayPal account."
           : "Connect a PayPal Sandbox app so Owlvoice can read your invoices and send reminders."}
       </p>
+      <PaymentNotifications connection={connection} />
       {connection.can_manage ? <ConnectForm /> : <AdminOnlyNote />}
     </div>
   );
+}
+
+// ---------- Payment notifications (PayPal webhook) ----------
+
+const NOTIFICATION_BADGES: Record<PaymentNotificationStatus, { label: string; className: string }> = {
+  active: { label: "On", className: "bg-success-soft text-success-ink ring-success/20" },
+  failed: { label: "Setup failed", className: "bg-danger-soft text-danger-ink ring-danger/20" },
+  not_set_up: { label: "Not set up", className: "bg-warning-soft text-warning-ink ring-warning/20" },
+  unavailable: { label: "Not available here", className: "bg-neutral-100 text-neutral-600 ring-neutral-200" },
+};
+
+function PaymentNotifications({ connection }: { connection: PayPalConnection }) {
+  const setUp = useSetUpPaymentNotifications();
+  const status = connection.payment_notifications;
+  if (status === null) return null;
+
+  const badge = NOTIFICATION_BADGES[status];
+  // Only a workspace's own PayPal app can be set up from here; the demo app is set up on the server.
+  const canRetry = connection.connected && connection.can_manage && (status === "failed" || status === "not_set_up");
+
+  return (
+    <section aria-labelledby="payment-notifications" className="mt-5 rounded-xl border border-line bg-subtle p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="payment-notifications" className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <BellRing className="size-4 text-brand-ink" aria-hidden />
+          Payment notifications
+        </h3>
+        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${badge.className}`}>
+          {badge.label}
+        </span>
+      </div>
+      <p className="mt-2 text-sm text-muted">
+        Owlvoice learns about payments instantly and withdraws reminders that are no longer needed.
+      </p>
+      <p className="mt-2 text-sm text-ink">{notificationHint(connection, status)}</p>
+
+      {status === "failed" && connection.payment_notifications_error && (
+        <p role="alert" className="mt-2 text-sm text-danger-ink">
+          {connection.payment_notifications_error}
+        </p>
+      )}
+
+      {canRetry && (
+        <button
+          type="button"
+          onClick={() => setUp.mutate()}
+          disabled={setUp.isPending}
+          className={`mt-3 ${SECONDARY_BUTTON}`}
+        >
+          <RefreshCw className={`size-4 ${setUp.isPending ? "animate-spin" : ""}`} aria-hidden />
+          {setUp.isPending ? "Setting up…" : status === "failed" ? "Set up again" : "Set up"}
+        </button>
+      )}
+      {setUp.isError && <p className="mt-2 text-sm text-danger-ink">{errorMessage(setUp.error)}</p>}
+    </section>
+  );
+}
+
+function notificationHint(connection: PayPalConnection, status: PaymentNotificationStatus): string {
+  switch (status) {
+    case "active":
+      return "PayPal tells Owlvoice when an invoice is paid or cancelled.";
+    case "failed":
+      return "PayPal did not accept the setup. Your PayPal connection still works.";
+    case "unavailable":
+      return "This server has no public https address (PUBLIC_BASE_URL), so PayPal cannot reach it. Paid invoices still show as paid, because Owlvoice reads invoices live from PayPal.";
+    case "not_set_up":
+      return connection.connected
+        ? "PayPal does not report payments to Owlvoice yet."
+        : "The demo PayPal app has no webhook yet. Set PAYPAL_WEBHOOK_ID on the server.";
+  }
 }
 
 function ConnectForm({ onDone, onCancel }: { onDone?: () => void; onCancel?: () => void }) {

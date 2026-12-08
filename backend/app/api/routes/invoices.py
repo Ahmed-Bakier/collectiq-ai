@@ -5,8 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.dependencies import get_invoice_service, get_today
-from app.core.config import get_settings
+from app.api.dependencies import get_invoice_service, get_today, get_workspace_timezone
 from app.schemas.analysis import InvoiceAnalysisResponse
 from app.schemas.invoices import InvoiceListResponse
 from app.services.invoice_analysis import analyze_invoices
@@ -29,7 +28,8 @@ async def list_invoices(
 async def analyze_all_invoices(
     service: Annotated[InvoiceService, Depends(get_invoice_service)],
     today: Annotated[date, Depends(get_today)],
+    timezone: Annotated[str, Depends(get_workspace_timezone)],
 ) -> InvoiceAnalysisResponse:
     """Deterministic collection analysis of all PayPal invoices."""
     invoices = await service.list_all_invoices()
-    return analyze_invoices(invoices, today=today, timezone=get_settings().business_timezone)
+    return analyze_invoices(invoices, today=today, timezone=timezone)

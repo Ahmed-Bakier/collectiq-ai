@@ -1,4 +1,4 @@
-"""PayPal connection: status, and connecting the workspace's own PayPal app."""
+"""PayPal connection: status, connecting the workspace's own PayPal app, payment notifications."""
 
 from datetime import datetime, timezone
 from typing import Annotated, Literal
@@ -9,9 +9,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import Principal, get_principal
 from app.api.workspace import ADMIN_ROLES, get_current_workspace, get_session, require_workspace_admin
-from app.core.exceptions import PayPalReconnectRequiredError
+from app.core.config import get_settings
+from app.core.exceptions import NotFoundError, PayPalReconnectRequiredError
 from app.db.models import PayPalConnectionRecord, WorkspaceRecord
 from app.integrations.paypal.auth import PayPalTokenProvider
+from app.integrations.paypal.client import PayPalClient
 from app.integrations.paypal.dependencies import (
     get_paypal_client_factory,
     get_token_provider,
@@ -22,6 +24,11 @@ from app.integrations.paypal.exceptions import (
     PayPalAuthError,
     PayPalConfigurationError,
     PayPalConnectionError,
+)
+from app.services.payment_notifications import (
+    PaymentNotificationService,
+    PaymentNotificationStatus,
+    notification_status,
 )
 from app.services.paypal_connections import (
     PayPalClientFactory,
@@ -140,6 +147,11 @@ class PayPalConnectionResponse(BaseModel):
     platform_available: bool
     # True when the current user may connect or disconnect PayPal (workspace admins).
     can_manage: bool
+    # Whether PayPal reports paid and cancelled invoices to this workspace right away
+    # (None: the workspace has no PayPal app it may use).
+    payment_notifications: PaymentNotificationStatus | None = None
+    # Why setting up payment notifications failed (safe to display).
+    payment_notifications_error: str | None = None
 
 
 class ConnectPayPalRequest(BaseModel):
@@ -170,8 +182,15 @@ def _connection_response(
 ) -> PayPalConnectionResponse:
     can_manage = principal.local_only or principal.org_role in ADMIN_ROLES
     if connection is None:
+        platform_notifications: PaymentNotificationStatus | None = None
+        if workspace.uses_platform_paypal:
+            # The server's PayPal app: its webhook is set up by hand (PAYPAL_WEBHOOK_ID).
+            platform_notifications = "active" if (get_settings().paypal_webhook_id or "").strip() else "not_set_up"
         return PayPalConnectionResponse(
-            connected=False, platform_available=workspace.uses_platform_paypal, can_manage=can_manage
+            connected=False,
+            platform_available=workspace.uses_platform_paypal,
+            can_manage=can_manage,
+            payment_notifications=platform_notifications,
         )
     return PayPalConnectionResponse(
         connected=True,
@@ -182,6 +201,8 @@ def _connection_response(
         updated_at=connection.updated_at,
         platform_available=workspace.uses_platform_paypal,
         can_manage=can_manage,
+        payment_notifications=notification_status(connection),
+        payment_notifications_error=connection.webhook_error,
     )
 
 
@@ -202,14 +223,46 @@ async def connect_paypal(
     principal: Annotated[Principal, Depends(require_workspace_admin)],
     session: Annotated[AsyncSession, Depends(get_session)],
     token_provider_factory: Annotated[TokenProviderFactory, Depends(get_token_provider_factory)],
+    client_factory: Annotated[PayPalClientFactory, Depends(get_paypal_client_factory)],
 ) -> PayPalConnectionResponse:
-    """Check the credentials with PayPal (Sandbox), then save them encrypted."""
-    connection = await PayPalConnectionService(session).connect(
+    """Check the credentials with PayPal (Sandbox), save them encrypted, then set up payment notifications."""
+    service = PayPalConnectionService(session)
+
+    # Switching to another PayPal app: remember the old app's webhook to remove it afterwards.
+    old_webhook: tuple[PayPalClient, str] | None = None
+    previous = await service.get()
+    if previous is not None and previous.webhook_id and previous.client_id != body.client_id:
+        try:
+            old_webhook = (client_factory(workspace.id, previous), previous.webhook_id)
+        except PayPalReconnectRequiredError:
+            old_webhook = None  # The old secret is unreadable; its webhook cannot be removed.
+
+    connection = await service.connect(
         client_id=body.client_id,
         client_secret=body.client_secret.get_secret_value(),
         connected_by=principal.user_id,
         token_provider_factory=token_provider_factory,
     )
+    if old_webhook is not None:
+        old_client, old_webhook_id = old_webhook
+        await PaymentNotificationService(session, old_client).remove(old_webhook_id)
+
+    await PaymentNotificationService(session, client_factory(workspace.id, connection)).register(connection)
+    return _connection_response(connection, workspace, principal)
+
+
+@router.post("/paypal/webhook", response_model=PayPalConnectionResponse)
+async def set_up_payment_notifications(
+    workspace: Annotated[WorkspaceRecord, Depends(get_current_workspace)],
+    principal: Annotated[Principal, Depends(require_workspace_admin)],
+    session: Annotated[AsyncSession, Depends(get_session)],
+    client_factory: Annotated[PayPalClientFactory, Depends(get_paypal_client_factory)],
+) -> PayPalConnectionResponse:
+    """Register the workspace's PayPal webhook again (after a failure). Creates nothing if it exists."""
+    connection = await PayPalConnectionService(session).get()
+    if connection is None:
+        raise NotFoundError("Connect your PayPal app first.")
+    await PaymentNotificationService(session, client_factory(workspace.id, connection)).register(connection)
     return _connection_response(connection, workspace, principal)
 
 
@@ -218,6 +271,17 @@ async def disconnect_paypal(
     workspace: Annotated[WorkspaceRecord, Depends(get_current_workspace)],
     principal: Annotated[Principal, Depends(require_workspace_admin)],
     session: Annotated[AsyncSession, Depends(get_session)],
+    client_factory: Annotated[PayPalClientFactory, Depends(get_paypal_client_factory)],
 ) -> Response:
-    await PayPalConnectionService(session).disconnect(workspace_id=workspace.id, disconnected_by=principal.user_id)
+    """Remove the workspace's PayPal app; its webhook is deleted in PayPal first (best effort)."""
+    service = PayPalConnectionService(session)
+    connection = await service.get()
+    if connection is not None and connection.webhook_id:
+        try:
+            client = client_factory(workspace.id, connection)
+        except PayPalReconnectRequiredError:
+            client = None  # The secret is unreadable: disconnect anyway.
+        if client is not None:
+            await PaymentNotificationService(session, client).remove(connection.webhook_id)
+    await service.disconnect(workspace_id=workspace.id, disconnected_by=principal.user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

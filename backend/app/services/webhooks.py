@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import ActionRecord, WebhookEventRecord
+from app.db.tenancy import WORKSPACE
 from app.db.types import utc_now
 from app.integrations.paypal.client import PayPalClient
 from app.integrations.paypal.invoices import INVOICE_ID_PATTERN, PayPalInvoicesAPI
@@ -107,7 +108,13 @@ class PayPalWebhookService:
         await self._apply_invoice_event(event_type, invoice_id)
         # Stored in the same commit as its effects, so a failed attempt is retried by PayPal.
         self._session.add(
-            WebhookEventRecord(id=event_id, event_type=event_type, resource_id=invoice_id, received_at=utc_now())
+            WebhookEventRecord(
+                id=event_id,
+                event_type=event_type,
+                resource_id=invoice_id,
+                received_at=utc_now(),
+                workspace_id=self._session.info.get(WORKSPACE),
+            )
         )
         await self._session.commit()
         logger.info("PayPal webhook %s (%s): processed for invoice %s.", event_id, event_type, invoice_id)

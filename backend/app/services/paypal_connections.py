@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.crypto import DecryptionError, decrypt_secret, encrypt_secret
 from app.core.exceptions import ConflictError, PayPalCredentialsRejectedError, PayPalReconnectRequiredError
-from app.db.models import PayPalConnectionRecord
+from app.db.models import PayPalConnectionRecord, new_webhook_key
 from app.db.types import utc_now
 from app.integrations.paypal.auth import PayPalTokenProvider
 from app.integrations.paypal.client import PayPalClient
@@ -120,6 +120,10 @@ class PayPalConnectionService:
         if record is None:
             record = PayPalConnectionRecord(created_at=now)
             self._session.add(record)
+        elif record.client_id != client_id:
+            # Another PayPal app: the old app's webhook URL and webhook ID no longer apply.
+            record.webhook_key = new_webhook_key()
+            record.webhook_id = None
         record.environment = "sandbox"
         record.client_id = client_id
         record.client_secret_encrypted = encrypted

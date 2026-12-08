@@ -74,6 +74,15 @@ class PayPalClient:
 
         return _parse_response(response)
 
+    async def delete(self, path: str) -> None:
+        """Send an authenticated DELETE request. Deleting is idempotent, so one token retry is safe."""
+        token = await self._token_provider.get_token()
+        response = await self._send("DELETE", path, token.value)
+        if response.status_code == 401:
+            token = await self._token_provider.get_token(force_refresh=True)
+            response = await self._send("DELETE", path, token.value)
+        _parse_response(response)
+
     async def _send(
         self,
         method: str,

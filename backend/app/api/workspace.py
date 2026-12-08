@@ -5,6 +5,7 @@ creates its workspace. The organization named in CLERK_DEFAULT_WORKSPACE_ORG_ID
 takes over the default workspace (the data and PayPal app from before sign-in).
 """
 
+import re
 import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated
@@ -16,9 +17,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import Principal, get_principal
 from app.core.config import get_settings
-from app.core.exceptions import ForbiddenError, PayPalNotConnectedError, WorkspaceRequiredError
-from app.db.models import WorkspaceRecord
-from app.db.session import get_directory_session, workspace_session
+from app.core.exceptions import ForbiddenError, NotFoundError, PayPalNotConnectedError, WorkspaceRequiredError
+from app.db.models import PayPalConnectionRecord, WorkspaceRecord
+from app.db.session import get_all_workspaces_session, get_directory_session, workspace_session
 from app.db.tenancy import DEFAULT_WORKSPACE_ID
 from app.db.types import utc_now
 from app.integrations.paypal.client import PayPalClient
@@ -106,6 +107,43 @@ async def get_default_workspace_session() -> AsyncIterator[AsyncSession]:
     so PayPal events for that app belong to it.
     """
     async with workspace_session(DEFAULT_WORKSPACE_ID) as session:
+        yield session
+
+
+# Webhook keys are created by new_webhook_key() (43 URL-safe characters); anything else is not one.
+WEBHOOK_KEY_PATTERN = re.compile(r"[A-Za-z0-9_-]{32,64}")
+
+
+async def get_webhook_connection(
+    webhook_key: str,
+    session: Annotated[AsyncSession, Depends(get_all_workspaces_session)],
+) -> PayPalConnectionRecord:
+    """FastAPI dependency: the PayPal connection a workspace webhook URL belongs to.
+
+    The same answer for a malformed and an unknown key, so the URL reveals nothing.
+    """
+    if WEBHOOK_KEY_PATTERN.fullmatch(webhook_key):
+        result = await session.execute(
+            select(PayPalConnectionRecord).where(PayPalConnectionRecord.webhook_key == webhook_key)
+        )
+        connection = result.scalar_one_or_none()
+        if connection is not None:
+            return connection
+    raise NotFoundError("Unknown webhook URL.")
+
+
+def get_webhook_workspace_id(
+    connection: Annotated[PayPalConnectionRecord, Depends(get_webhook_connection)],
+) -> str:
+    """FastAPI dependency: the workspace a webhook URL belongs to."""
+    return connection.workspace_id
+
+
+async def get_webhook_session(
+    workspace_id: Annotated[str, Depends(get_webhook_workspace_id)],
+) -> AsyncIterator[AsyncSession]:
+    """A session in the workspace a webhook URL belongs to (webhooks have no signed-in user)."""
+    async with workspace_session(workspace_id) as session:
         yield session
 
 

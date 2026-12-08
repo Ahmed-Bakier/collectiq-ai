@@ -25,6 +25,7 @@ from app.api.routes import (
     payment_links,
     safety,
     webhooks,
+    workspace_settings,
 )
 from app.core.config import get_settings
 from app.db.session import init_db
@@ -81,6 +82,7 @@ def create_app() -> FastAPI:
         autopilot.router,
         insights.router,
         safety.router,
+        workspace_settings.router,
     ):
         app.include_router(router, prefix="/api", dependencies=[Depends(get_workspace_id)])
 
