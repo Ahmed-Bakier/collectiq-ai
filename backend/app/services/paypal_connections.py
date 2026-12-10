@@ -5,6 +5,7 @@ returned to the browser, logged, or written to the audit trail.
 """
 
 from collections import OrderedDict
+import logging
 from collections.abc import Callable
 
 from pydantic import SecretStr
@@ -15,13 +16,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.crypto import DecryptionError, decrypt_secret, encrypt_secret
 from app.core.exceptions import ConflictError, PayPalCredentialsRejectedError, PayPalReconnectRequiredError
-from app.db.models import PayPalConnectionRecord, new_webhook_key
+from app.db.models import PayPalConnectionRecord, WorkspaceRecord, new_webhook_key
+from app.db.tenancy import ALL_WORKSPACES
 from app.db.types import utc_now
 from app.integrations.paypal.auth import PayPalTokenProvider
 from app.integrations.paypal.client import PayPalClient
 from app.integrations.paypal.exceptions import PayPalAuthError
 from app.schemas.audit import AuditActor, AuditEventType
 from app.services.audit import record_event
+
+logger = logging.getLogger(__name__)
 
 # Builds a token provider for a set of credentials (tests inject a fake PayPal).
 TokenProviderFactory = Callable[[Settings], PayPalTokenProvider]
@@ -163,3 +167,32 @@ class PayPalConnectionService:
         await self._session.commit()
         forget_workspace_paypal_client(workspace_id)
         return True
+
+
+async def workspace_paypal_clients() -> dict[str, PayPalClient]:
+    """Every workspace that can reach PayPal now, with the client it uses (background jobs).
+
+    A workspace uses its own connected PayPal app; without one, only workspaces allowed
+    to use the server's PayPal app are included. Listing every workspace is the one place
+    that reads across workspaces.
+    """
+    from app.db.session import get_sessionmaker
+    from app.integrations.paypal.dependencies import get_paypal_client
+
+    async with get_sessionmaker()(info={ALL_WORKSPACES: True}) as session:
+        connections = list((await session.execute(select(PayPalConnectionRecord))).scalars())
+        platform_ids = list(
+            (await session.execute(
+                select(WorkspaceRecord.id).where(WorkspaceRecord.uses_platform_paypal.is_(True))
+            )).scalars()
+        )
+
+    clients: dict[str, PayPalClient] = {}
+    for connection in connections:
+        try:
+            clients[connection.workspace_id] = build_workspace_paypal_client(connection.workspace_id, connection)
+        except PayPalReconnectRequiredError:
+            logger.warning("Workspace %s skipped: PayPal must be connected again.", connection.workspace_id)
+    for workspace_id in platform_ids:
+        clients.setdefault(workspace_id, get_paypal_client())
+    return clients

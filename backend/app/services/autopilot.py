@@ -27,7 +27,6 @@ from app.core.exceptions import ConflictError
 from app.core.timezones import today_in
 from app.db.models import ActionRecord, AutopilotSettingsRecord
 from app.db.types import utc_now
-from app.integrations.paypal.client import PayPalClient
 from app.integrations.paypal.invoices import PayPalInvoicesAPI
 from app.schemas.actions import ActionResponse, ApprovalStatus, ExecutionStatus, MessageTone
 from app.schemas.agent import AgentRunResponse, AgentRunStatus, ProposedAction, ProposedActionType
@@ -398,39 +397,21 @@ async def run_scheduled_autopilot() -> None:
     to use the server's PayPal app run.
     """
     from app.agent.dependencies import get_optional_llm
-    from app.core.exceptions import PayPalReconnectRequiredError
-    from app.db.models import PayPalConnectionRecord, WorkspaceRecord
+    from app.db.models import WorkspaceRecord
     from app.db.session import get_sessionmaker, workspace_session
     from app.db.tenancy import ALL_WORKSPACES
-    from app.integrations.paypal.dependencies import get_paypal_client
-    from app.services.paypal_connections import build_workspace_paypal_client
+    from app.services.paypal_connections import workspace_paypal_clients
 
     default_timezone = get_settings().business_timezone
-
-    # Listing every workspace is the one place that reads across workspaces.
+    clients = await workspace_paypal_clients()
+    # Each workspace's own "today" (its business may be in another timezone).
     async with get_sessionmaker()(info={ALL_WORKSPACES: True}) as session:
-        connections = list((await session.execute(select(PayPalConnectionRecord))).scalars())
-        platform_ids = list(
-            (await session.execute(
-                select(WorkspaceRecord.id).where(WorkspaceRecord.uses_platform_paypal.is_(True))
-            )).scalars()
-        )
-        # Each workspace's own "today" (its business may be in another timezone).
         timezones: dict[str, str] = {
             workspace_id: timezone or default_timezone
             for workspace_id, timezone in (await session.execute(
                 select(WorkspaceRecord.id, WorkspaceRecord.timezone)
             )).all()
         }
-
-    clients: dict[str, PayPalClient] = {}
-    for connection in connections:
-        try:
-            clients[connection.workspace_id] = build_workspace_paypal_client(connection.workspace_id, connection)
-        except PayPalReconnectRequiredError:
-            logger.warning("Scheduled autopilot skipped (%s): PayPal must be connected again.", connection.workspace_id)
-    for workspace_id in platform_ids:
-        clients.setdefault(workspace_id, get_paypal_client())
 
     for workspace_id, client in clients.items():
         api = PayPalInvoicesAPI(client)

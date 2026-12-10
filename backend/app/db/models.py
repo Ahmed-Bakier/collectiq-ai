@@ -43,6 +43,9 @@ class WorkspaceRecord(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     # IANA timezone (e.g. America/New_York) that defines "today": due dates, overdue days, autopilot.
     timezone: Mapped[str] = mapped_column(String(64), default=default_timezone)
+    # Last run of the payment check (app/services/payment_check.py) and why it failed, if it did.
+    payment_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    payment_check_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
 
 class AgentRunRecord(WorkspaceScoped, Base):
@@ -148,6 +151,22 @@ class PayPalConnectionRecord(WorkspaceScoped, Base):
     webhook_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Why the last attempt to register the webhook failed (safe to display); empty otherwise.
     webhook_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+
+class InvoiceStateRecord(WorkspaceScoped, Base):
+    """The last PayPal status Owlvoice saw for an invoice.
+
+    Shared by PayPal webhooks and the payment check, so a payment or a cancellation
+    is announced once, whichever of them finds it first.
+    """
+
+    __tablename__ = "invoice_states"
+    __table_args__ = (UniqueConstraint("workspace_id", "invoice_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    invoice_id: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(32))
+    seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
 
 
 class WebhookEventRecord(Base):

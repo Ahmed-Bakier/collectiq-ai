@@ -78,6 +78,9 @@ class Settings(BaseSettings):
 
     # Background autopilot schedule in minutes (0 = disabled; use "Run now" instead).
     autopilot_interval_minutes: int = 0
+    # How often every workspace's invoices are compared with PayPal to find payments and
+    # cancellations that sent no webhook (0 = off). Also runs when a stale workspace is opened.
+    payment_check_interval_minutes: int = 15
 
     # Optional second model on the same provider, used once when the primary hits a rate limit or error.
     llm_fallback_model: str | None = None

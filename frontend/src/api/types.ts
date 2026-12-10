@@ -100,6 +100,23 @@ export interface PayPalConnection {
   payment_notifications_error: string | null;
 }
 
+/** The payment check: Owlvoice compares the workspace's invoices with PayPal on a schedule. */
+export interface PaymentCheckStatus {
+  // How often it runs in the background (0 = only with "Check now").
+  interval_minutes: number;
+  checked_at: string | null;
+  // Why the last check failed (safe to display); null when it worked.
+  error: string | null;
+}
+
+/** The result of "Check now": counts are null when the check failed. */
+export interface PaymentCheckRun extends PaymentCheckStatus {
+  checked: number | null;
+  payments: number | null;
+  cancellations: number | null;
+  withdrawn: number | null;
+}
+
 /** The current workspace's settings. */
 export interface WorkspaceSettings {
   name: string;

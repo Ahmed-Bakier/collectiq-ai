@@ -29,6 +29,9 @@ services:
         value: "30"
       - key: AUTOPILOT_INTERVAL_MINUTES
         value: "0"
+      # Compare invoices with PayPal for payments that send no webhook (0 = only "Check now").
+      - key: PAYMENT_CHECK_INTERVAL_MINUTES
+        value: "15"
       # Sign-in (Clerk). The publishable key is also passed to the Docker build (Render sends env vars as build args).
       - key: VITE_CLERK_PUBLISHABLE_KEY
         sync: false

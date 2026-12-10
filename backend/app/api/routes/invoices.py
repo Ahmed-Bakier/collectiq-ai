@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.dependencies import get_invoice_service, get_today, get_workspace_timezone
+from app.api.dependencies import get_invoice_service, get_today, get_workspace_timezone, refresh_payments_if_stale
 from app.schemas.analysis import InvoiceAnalysisResponse
 from app.schemas.invoices import InvoiceListResponse
 from app.services.invoice_analysis import analyze_invoices
@@ -24,7 +24,9 @@ async def list_invoices(
     return await service.list_invoices(page=page, page_size=page_size)
 
 
-@router.get("/analysis", response_model=InvoiceAnalysisResponse)
+@router.get(
+    "/analysis", response_model=InvoiceAnalysisResponse, dependencies=[Depends(refresh_payments_if_stale)]
+)
 async def analyze_all_invoices(
     service: Annotated[InvoiceService, Depends(get_invoice_service)],
     today: Annotated[date, Depends(get_today)],

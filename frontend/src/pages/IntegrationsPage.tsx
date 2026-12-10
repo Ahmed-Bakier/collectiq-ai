@@ -6,9 +6,11 @@ import {
   useDisconnectPayPal,
   usePayPalConnection,
   usePayPalStatus,
+  usePaymentCheck,
+  useRunPaymentCheck,
   useSetUpPaymentNotifications,
 } from "../api/hooks";
-import type { PaymentNotificationStatus, PayPalConnection, PayPalStatus } from "../api/types";
+import type { PaymentCheckRun, PaymentNotificationStatus, PayPalConnection, PayPalStatus } from "../api/types";
 import { Card, ConnectionBadge, ErrorState, LoadingState, PageHeader } from "../components/common/ui";
 import { WorkspaceSettingsCard } from "../components/settings/WorkspaceSettingsCard";
 import { formatDateTime } from "../lib/format";
@@ -225,8 +227,65 @@ function PaymentNotifications({ connection }: { connection: PayPalConnection }) 
         </button>
       )}
       {setUp.isError && <p className="mt-2 text-sm text-danger-ink">{errorMessage(setUp.error)}</p>}
+      <PaymentCheck />
     </section>
   );
+}
+
+// ---------- Payment check (covers invoices that send no webhook) ----------
+
+function PaymentCheck() {
+  const status = usePaymentCheck();
+  const run = useRunPaymentCheck();
+  const data = run.data ?? status.data;
+
+  return (
+    <div className="mt-4 border-t border-line pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm">
+          <p className="font-medium text-ink">Payment check</p>
+          <p className="mt-1 text-muted">
+            {data && data.interval_minutes > 0
+              ? `Owlvoice also checks PayPal every ${data.interval_minutes} minutes, so invoices created on PayPal.com are covered.`
+              : "Owlvoice checks PayPal when you click Check now, so invoices created on PayPal.com are covered."}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            {data?.checked_at ? `Last check: ${formatDateTime(data.checked_at)}` : "Not checked yet"}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => run.mutate()}
+          disabled={run.isPending}
+          className={SECONDARY_BUTTON}
+        >
+          <RefreshCw className={`size-4 ${run.isPending ? "animate-spin" : ""}`} aria-hidden />
+          {run.isPending ? "Checking…" : "Check now"}
+        </button>
+      </div>
+
+      {data?.error && (
+        <p role="alert" className="mt-2 text-sm text-danger-ink">
+          {data.error}
+        </p>
+      )}
+      {run.isSuccess && run.data.checked !== null && (
+        <p role="status" className="mt-2 text-sm text-success">
+          {checkSummary(run.data)}
+        </p>
+      )}
+      {run.isError && <p className="mt-2 text-sm text-danger-ink">{errorMessage(run.error)}</p>}
+    </div>
+  );
+}
+
+function checkSummary(run: PaymentCheckRun): string {
+  const found: string[] = [];
+  if (run.payments) found.push(`${run.payments} new ${run.payments === 1 ? "payment" : "payments"}`);
+  if (run.cancellations) found.push(`${run.cancellations} cancelled`);
+  if (run.withdrawn) found.push(`${run.withdrawn} reminder${run.withdrawn === 1 ? "" : "s"} withdrawn`);
+  const invoices = `${run.checked} invoice${run.checked === 1 ? "" : "s"}`;
+  return found.length > 0 ? `Checked ${invoices}: ${found.join(", ")}.` : `Checked ${invoices}: nothing new.`;
 }
 
 function notificationHint(connection: PayPalConnection, status: PaymentNotificationStatus): string {
