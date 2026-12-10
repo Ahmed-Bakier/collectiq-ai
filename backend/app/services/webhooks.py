@@ -121,8 +121,8 @@ class PayPalWebhookService:
         invoice = await self._invoices.get_invoice(invoice_id)  # PayPal is the source of truth.
         status = invoice.status.upper()
         events = InvoiceEvents(self._session)
-        # The payment check may have found this change first: announce it once.
-        already_seen = await events.last_status(invoice_id) == status
+        # The payment check may have announced this change first: announce it once.
+        already_seen = await events.already_announced(invoice_id, status)
 
         if event_type == "INVOICING.INVOICE.PAID" and status in PAYMENT_STATUSES:
             if not already_seen:

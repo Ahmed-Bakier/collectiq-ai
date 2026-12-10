@@ -150,6 +150,24 @@ def test_payment_found_by_the_check_is_not_announced_again_by_the_webhook(
     assert [event.event_type for event in audit(db_sessionmaker)] == ["payment_received"]
 
 
+def test_webhook_still_announces_a_payment_the_first_run_only_recorded(
+    db_sessionmaker: async_sessionmaker[AsyncSession], book: FakeInvoiceBook
+) -> None:
+    # Seen live on 2026-12-10: the invoice was paid seconds before the workspace's first check,
+    # which recorded it as paid (a baseline); the webhook that followed must still announce it.
+    add_pending_action(db_sessionmaker, OPEN)
+    pay(book, OPEN)
+    check(db_sessionmaker, book)
+
+    webhook(db_sessionmaker, book, OPEN)
+    check(db_sessionmaker, book)
+
+    types = [event.event_type for event in audit(db_sessionmaker)]
+    assert types.count("payment_received") == 1
+    assert types.count("action_superseded") == 1  # Withdrawn by the first run's safety net.
+    assert action_status(db_sessionmaker, OPEN) == "superseded"
+
+
 def test_cancelled_invoice_withdraws_pending_reminders(
     db_sessionmaker: async_sessionmaker[AsyncSession], book: FakeInvoiceBook
 ) -> None:
