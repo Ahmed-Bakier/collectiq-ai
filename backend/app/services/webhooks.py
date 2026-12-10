@@ -11,27 +11,24 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import ActionRecord, WebhookEventRecord
+from app.db.models import WebhookEventRecord
 from app.db.tenancy import WORKSPACE
 from app.db.types import utc_now
 from app.integrations.paypal.client import PayPalClient
 from app.integrations.paypal.invoices import INVOICE_ID_PATTERN, PayPalInvoicesAPI
 from app.integrations.paypal.webhooks import verify_webhook_signature
-from app.schemas.actions import ApprovalStatus
 from app.schemas.audit import AuditActor, AuditEventType
 from app.services.audit import record_event
 from app.services.client_insights import client_key
+from app.services.invoice_events import FULLY_PAID, PAYMENT_STATUSES, InvoiceEvents
 from app.services.invoices import to_invoice_summary
 
 logger = logging.getLogger(__name__)
 
 MAX_BODY_BYTES = 256 * 1024
 INVOICE_ID_PREFIX = "INV2-"
-FULLY_PAID = frozenset({"PAID", "MARKED_AS_PAID", "PAID_EXTERNAL"})
-PAYMENT_STATUSES = FULLY_PAID | {"PARTIALLY_PAID"}
 
 
 class WebhookRejectedError(Exception):
@@ -122,63 +119,32 @@ class PayPalWebhookService:
 
     async def _apply_invoice_event(self, event_type: str, invoice_id: str) -> None:
         invoice = await self._invoices.get_invoice(invoice_id)  # PayPal is the source of truth.
-        summary = to_invoice_summary(invoice)
-        client = client_key(summary)
-        number = summary.invoice_number or invoice_id
         status = invoice.status.upper()
+        events = InvoiceEvents(self._session)
+        # The payment check may have found this change first: announce it once.
+        already_seen = await events.last_status(invoice_id) == status
 
         if event_type == "INVOICING.INVOICE.PAID" and status in PAYMENT_STATUSES:
-            paid = invoice.payments.paid_amount if invoice.payments else None
-            amount = f"{paid.value} {paid.currency_code}" if paid else "a payment"
-            record_event(
-                self._session,
-                event_type=AuditEventType.PAYMENT_RECEIVED,
-                actor=AuditActor.SYSTEM,
-                invoice_id=invoice_id,
-                message=f"Payment received from {client} for invoice {number}: {amount} (PayPal status {status}).",
-                details={"paypal_event": event_type, "status": status},
-            )
-            if status in FULLY_PAID:
-                await self._withdraw_pending(invoice_id, "the invoice was paid")
-            return
-
-        if event_type == "INVOICING.INVOICE.CANCELLED":
+            if not already_seen:
+                await events.payment_received(invoice, "webhook", paypal_event=event_type)
+            elif status in FULLY_PAID:
+                await events.withdraw_pending(invoice_id, "the invoice was paid", "webhook")
+        elif event_type == "INVOICING.INVOICE.CANCELLED":
+            if not already_seen:
+                await events.cancelled(invoice, "webhook", paypal_event=event_type)
+            else:
+                await events.withdraw_pending(invoice_id, "the invoice was cancelled", "webhook")
+        else:
+            summary = to_invoice_summary(invoice)
             record_event(
                 self._session,
                 event_type=AuditEventType.WEBHOOK_RECEIVED,
                 actor=AuditActor.SYSTEM,
                 invoice_id=invoice_id,
-                message=f"Invoice {number} for {client} was cancelled in PayPal.",
-                details={"paypal_event": event_type, "status": status},
+                message=(
+                    f"PayPal event {event_type} for invoice {summary.invoice_number or invoice_id} "
+                    f"({client_key(summary)}); PayPal status {status}."
+                ),
+                details={"paypal_event": event_type, "status": status, "source": "webhook"},
             )
-            await self._withdraw_pending(invoice_id, "the invoice was cancelled")
-            return
-
-        record_event(
-            self._session,
-            event_type=AuditEventType.WEBHOOK_RECEIVED,
-            actor=AuditActor.SYSTEM,
-            invoice_id=invoice_id,
-            message=f"PayPal event {event_type} for invoice {number} ({client}); PayPal status {status}.",
-            details={"paypal_event": event_type, "status": status},
-        )
-
-    async def _withdraw_pending(self, invoice_id: str, reason: str) -> None:
-        result = await self._session.execute(
-            select(ActionRecord).where(
-                ActionRecord.invoice_id == invoice_id,
-                ActionRecord.approval_status == ApprovalStatus.PENDING.value,
-            )
-        )
-        for action in result.scalars():
-            action.approval_status = ApprovalStatus.SUPERSEDED.value
-            record_event(
-                self._session,
-                event_type=AuditEventType.ACTION_SUPERSEDED,
-                actor=AuditActor.SYSTEM,
-                run_id=action.run_id,
-                action_id=action.id,
-                invoice_id=invoice_id,
-                message=f"Withdrawn: {reason} (PayPal webhook). No approval is needed anymore.",
-                details={"reason": reason},
-            )
+        await events.remember(invoice_id, status)

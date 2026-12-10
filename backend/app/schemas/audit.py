@@ -39,6 +39,8 @@ class AuditEventType(StrEnum):
     PAYMENT_NOTIFICATIONS_ENABLED = "payment_notifications_enabled"
     PAYMENT_NOTIFICATIONS_FAILED = "payment_notifications_failed"
     WORKSPACE_SETTINGS_CHANGED = "workspace_settings_changed"
+    INVOICE_CANCELLED = "invoice_cancelled"
+    PAYMENT_CHECK_FAILED = "payment_check_failed"
 
 
 class AuditEventResponse(BaseModel):

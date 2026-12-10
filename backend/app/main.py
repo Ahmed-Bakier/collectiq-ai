@@ -23,6 +23,7 @@ from app.api.routes import (
     integrations,
     invoices,
     payment_links,
+    payment_check,
     safety,
     webhooks,
     workspace_settings,
@@ -31,6 +32,7 @@ from app.core.config import get_settings
 from app.db.session import init_db
 from app.mcp_server import BearerTokenAuth, build_mcp_server
 from app.services.autopilot import autopilot_scheduler
+from app.services.payment_check import payment_check_scheduler
 
 
 def create_app() -> FastAPI:
@@ -42,13 +44,17 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await init_db()
-        interval = get_settings().autopilot_interval_minutes
-        scheduler: asyncio.Task[None] | None = None
-        if interval > 0:
-            scheduler = asyncio.create_task(autopilot_scheduler(interval))
+        app_settings = get_settings()
+        schedulers: list[asyncio.Task[None]] = []
+        if app_settings.autopilot_interval_minutes > 0:
+            schedulers.append(asyncio.create_task(autopilot_scheduler(app_settings.autopilot_interval_minutes)))
+        if app_settings.payment_check_interval_minutes > 0:
+            schedulers.append(
+                asyncio.create_task(payment_check_scheduler(app_settings.payment_check_interval_minutes))
+            )
         async with mcp.session_manager.run():
             yield
-        if scheduler is not None:
+        for scheduler in schedulers:
             scheduler.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await scheduler
@@ -83,6 +89,7 @@ def create_app() -> FastAPI:
         insights.router,
         safety.router,
         workspace_settings.router,
+        payment_check.router,
     ):
         app.include_router(router, prefix="/api", dependencies=[Depends(get_workspace_id)])
 
