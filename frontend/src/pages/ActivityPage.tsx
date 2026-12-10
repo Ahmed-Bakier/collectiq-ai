@@ -13,6 +13,12 @@ const ACTOR_STYLES: Record<AuditEvent["actor"], string> = {
   system: "bg-neutral-100 text-neutral-600 ring-neutral-200",
 };
 
+// Where Owlvoice learned about a payment or cancellation.
+const SOURCE_LABELS: Record<string, string> = {
+  webhook: "PayPal webhook",
+  payment_check: "the payment check",
+};
+
 const EVENT_LABELS: Record<string, string> = {
   agent_run_requested: "Request received",
   agent_tool_call: "Tool call",
@@ -39,6 +45,8 @@ const EVENT_LABELS: Record<string, string> = {
   payment_notifications_enabled: "Payment notifications on",
   payment_notifications_failed: "Payment notifications failed",
   workspace_settings_changed: "Workspace settings changed",
+  invoice_cancelled: "Invoice cancelled",
+  payment_check_failed: "Payment check failed",
 };
 
 const EVENT_TONES: Record<string, string> = {
@@ -49,6 +57,7 @@ const EVENT_TONES: Record<string, string> = {
   execution_outcome_unknown: "text-warning",
   payment_notifications_enabled: "text-success",
   payment_notifications_failed: "text-danger",
+  payment_check_failed: "text-danger",
   action_approved: "text-brand-ink",
   action_rejected: "text-muted",
 };
@@ -114,7 +123,14 @@ export function ActivityPage() {
                       <td className={`whitespace-nowrap px-4 py-3 font-medium ${EVENT_TONES[event.event_type] ?? "text-ink"}`}>
                         {EVENT_LABELS[event.event_type] ?? event.event_type}
                       </td>
-                      <td className="px-4 py-3 text-ink">{event.message}</td>
+                      <td className="px-4 py-3 text-ink">
+                        {event.message}
+                        {SOURCE_LABELS[String(event.details?.source)] && (
+                          <span className="mt-0.5 block text-xs text-muted">
+                            Found by {SOURCE_LABELS[String(event.details.source)]}
+                          </span>
+                        )}
+                      </td>
                       <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-muted">
                         {event.invoice_id ?? "—"}
                       </td>

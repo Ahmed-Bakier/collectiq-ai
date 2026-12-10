@@ -15,6 +15,8 @@ import type {
   PaymentLinkResponse,
   PayPalConnection,
   PayPalStatus,
+  PaymentCheckRun,
+  PaymentCheckStatus,
   SafetyReport,
   WorkspaceSettings,
 } from "./types";
@@ -261,6 +263,25 @@ export function useUpdateWorkspaceSettings() {
     onSuccess: (settings) => {
       queryClient.setQueryData(["workspace-settings"], settings);
       void queryClient.invalidateQueries();
+    },
+  });
+}
+
+export function usePaymentCheck() {
+  return useQuery({
+    queryKey: ["payment-check"],
+    queryFn: () => apiFetch<PaymentCheckStatus>("/payments/check"),
+  });
+}
+
+// Compares the invoices with PayPal now; payments it finds change every view.
+export function useRunPaymentCheck() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch<PaymentCheckRun>("/payments/check", { method: "POST" }),
+    onSuccess: (run) => {
+      queryClient.setQueryData(["payment-check"], run);
+      void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "payment-check" });
     },
   });
 }
