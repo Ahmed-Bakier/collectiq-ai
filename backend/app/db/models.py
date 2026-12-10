@@ -167,6 +167,9 @@ class InvoiceStateRecord(WorkspaceScoped, Base):
     invoice_id: Mapped[str] = mapped_column(String(64))
     status: Mapped[str] = mapped_column(String(32))
     seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    # The status last announced (payment received / cancelled). Empty when the status was
+    # only recorded, e.g. by the payment check's first run, so a webhook still announces it.
+    announced_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 
 class WebhookEventRecord(Base):
