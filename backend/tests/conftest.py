@@ -17,6 +17,7 @@ from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from app.api.dependencies import get_payment_check_runner
 from app.api.workspace import (
     get_default_workspace_session,
     get_session,
@@ -90,6 +91,12 @@ def db_sessionmaker(tmp_path: Path) -> Iterator[async_sessionmaker[AsyncSession]
     app.dependency_overrides[get_directory_session] = override_get_directory_session
     app.dependency_overrides[get_all_workspaces_session] = override_get_all_workspaces_session
     app.dependency_overrides[get_webhook_session] = override_get_webhook_session
+
+    # Background payment checks after a request would use the real database: off by default.
+    async def no_background_payment_check(workspace_id: str, api: object) -> None:
+        return None
+
+    app.dependency_overrides[get_payment_check_runner] = lambda: no_background_payment_check
     yield sessionmaker
     app.dependency_overrides.clear()
     asyncio.run(engine.dispose())

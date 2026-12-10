@@ -3,7 +3,7 @@
 from datetime import date
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import BackgroundTasks, Depends
 
 from app.api.workspace import get_current_workspace, get_workspace_paypal_client
 from app.core.config import get_settings
@@ -12,6 +12,13 @@ from app.db.models import WorkspaceRecord
 from app.integrations.paypal.client import PayPalClient
 from app.integrations.paypal.invoices import PayPalInvoicesAPI
 from app.services.invoices import InvoiceService
+from app.services.payment_check import (
+    PaymentCheckRunner,
+    check_workspace,
+    claim_background_check,
+    is_stale,
+    run_background_check,
+)
 
 
 def get_invoice_service(
@@ -28,3 +35,24 @@ def get_workspace_timezone(workspace: Annotated[WorkspaceRecord, Depends(get_cur
 def get_today(timezone: Annotated[str, Depends(get_workspace_timezone)]) -> date:
     """Today's date in the current workspace's timezone (overridden in tests)."""
     return today_in(timezone)
+
+
+def get_payment_check_runner() -> PaymentCheckRunner:
+    """How a background payment check runs (overridden in tests)."""
+    return check_workspace
+
+
+def refresh_payments_if_stale(
+    background: BackgroundTasks,
+    workspace: Annotated[WorkspaceRecord, Depends(get_current_workspace)],
+    service: Annotated[InvoiceService, Depends(get_invoice_service)],
+    runner: Annotated[PaymentCheckRunner, Depends(get_payment_check_runner)],
+) -> None:
+    """Start a payment check after the response when the workspace was not checked recently.
+
+    Free hosting sleeps when idle, so the scheduler alone may miss hours: opening the
+    workspace catches up without slowing the page down.
+    """
+    interval = get_settings().payment_check_interval_minutes
+    if interval > 0 and is_stale(workspace.payment_checked_at, interval) and claim_background_check(workspace.id):
+        background.add_task(run_background_check, runner, workspace.id, service.api)

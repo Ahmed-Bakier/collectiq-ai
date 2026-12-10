@@ -60,3 +60,8 @@ class PayPalReconnectRequiredError(AppError):
 class WebhooksNotConfiguredError(AppError):
     status_code = 503
     code = "webhooks_not_configured"
+
+
+class TooManyRequestsError(AppError):
+    status_code = 429
+    code = "too_many_requests"
