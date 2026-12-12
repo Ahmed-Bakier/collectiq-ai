@@ -1,6 +1,7 @@
 """Consistent, safe error responses for the API."""
 
 import logging
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -24,16 +25,17 @@ def _error_response(
     code: str,
     message: str,
     paypal_debug_id: str | None = None,
+    details: dict[str, Any] | None = None,
 ) -> JSONResponse:
-    return JSONResponse(
-        status_code=status_code,
-        content={"error": {"code": code, "message": message, "paypal_debug_id": paypal_debug_id}},
-    )
+    error: dict[str, Any] = {"code": code, "message": message, "paypal_debug_id": paypal_debug_id}
+    if details is not None:
+        error["details"] = details
+    return JSONResponse(status_code=status_code, content={"error": error})
 
 
 async def handle_app_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)
-    return _error_response(exc.status_code, exc.code, exc.message)
+    return _error_response(exc.status_code, exc.code, exc.message, details=exc.details)
 
 
 async def handle_paypal_error(request: Request, exc: Exception) -> JSONResponse:

@@ -15,6 +15,7 @@ from app.api.dependencies import get_invoice_service
 from app.api.workspace import get_current_workspace
 from app.core import timezones
 from app.db.models import AuditEventRecord, WorkspaceRecord
+from app.db.models import trial_end_from_now
 from app.db.tenancy import DEFAULT_WORKSPACE_ID
 from app.db.types import utc_now
 from app.integrations.paypal.invoices import PayPalInvoicesAPI
@@ -52,7 +53,7 @@ def no_invoices() -> InvoiceService:
 
 def workspace(workspace_id: str, tz: str) -> WorkspaceRecord:
     return WorkspaceRecord(id=workspace_id, name=workspace_id, uses_platform_paypal=False, created_at=utc_now(),
-                           timezone=tz)
+                           timezone=tz, plan="trial", trial_ends_at=trial_end_from_now())
 
 
 def test_each_workspace_has_its_own_today() -> None:
@@ -133,7 +134,8 @@ def test_scheduled_autopilot_uses_each_workspace_timezone(
     runs: dict[str, tuple[Any, str]] = {}
 
     class FakeAutopilot:
-        def __init__(self, session: AsyncSession, invoices: Any, api: Any, llm: Any, today: Any, tz: str) -> None:
+        def __init__(self, session: AsyncSession, invoices: Any, api: Any, llm: Any, today: Any, tz: str,
+                     **limits: Any) -> None:
             self.workspace = session.info["workspace_id"]
             self.today, self.tz = today, tz
 

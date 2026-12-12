@@ -5,13 +5,14 @@ Owlvoice proposed, what the user decided, and what was executed and verified.
 """
 
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import JSON, Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.config import get_settings
+from app.core.plans import TRIAL_DAYS, PlanId
 from app.db.base import Base
 from app.db.tenancy import WorkspaceScoped
 from app.db.types import UTCDateTime, utc_now
@@ -26,6 +27,11 @@ def new_webhook_key() -> str:
 def default_timezone() -> str:
     """New workspaces start in the server's BUSINESS_TIMEZONE until an admin changes it."""
     return get_settings().business_timezone
+
+
+def trial_end_from_now() -> datetime:
+    """New workspaces get a free trial that ends TRIAL_DAYS from now."""
+    return utc_now() + timedelta(days=TRIAL_DAYS)
 
 
 class WorkspaceRecord(Base):
@@ -46,6 +52,16 @@ class WorkspaceRecord(Base):
     # Last run of the payment check (app/services/payment_check.py) and why it failed, if it did.
     payment_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     payment_check_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+    # Billing (app/core/plans.py, app/services/billing.py). New workspaces start a trial.
+    plan: Mapped[str] = mapped_column(String(16), default=PlanId.TRIAL.value)
+    trial_ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True, default=trial_end_from_now)
+    # Set from PayPal Subscriptions once the workspace pays; empty during the trial.
+    subscription_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    paypal_subscription_id: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    billing_interval: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    # End of the period already paid for (access continues until then after a cancellation).
+    current_period_end: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
 class AgentRunRecord(WorkspaceScoped, Base):
@@ -170,6 +186,18 @@ class InvoiceStateRecord(WorkspaceScoped, Base):
     # The status last announced (payment received / cancelled). Empty when the status was
     # only recorded, e.g. by the payment check's first run, so a webhook still announces it.
     announced_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+class UsageCounterRecord(WorkspaceScoped, Base):
+    """What a workspace used in one calendar month (UTC), for the plan limits."""
+
+    __tablename__ = "usage_counters"
+    __table_args__ = (UniqueConstraint("workspace_id", "month"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    month: Mapped[str] = mapped_column(String(7))  # "2026-12"
+    # Agent runs, AI message rewrites and AI-drafted autopilot messages, one each.
+    ai_actions: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class WebhookEventRecord(Base):

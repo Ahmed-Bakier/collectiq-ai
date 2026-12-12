@@ -8,18 +8,27 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly paypalDebugId: string | null;
+  // Optional, safe-to-display data, e.g. a plan limit and its reset date.
+  readonly details: Record<string, unknown> | null;
 
-  constructor(status: number, code: string, message: string, paypalDebugId: string | null = null) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    paypalDebugId: string | null = null,
+    details: Record<string, unknown> | null = null,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.paypalDebugId = paypalDebugId;
+    this.details = details;
   }
 }
 
 interface ErrorBody {
-  error?: { code?: string; message?: string; paypal_debug_id?: string | null };
+  error?: { code?: string; message?: string; paypal_debug_id?: string | null; details?: Record<string, unknown> };
 }
 
 /** The signed-in user's session token for the active workspace (null when sign-in is off). */
@@ -63,6 +72,7 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
       body.error?.code ?? "http_error",
       body.error?.message ?? `Request failed (HTTP ${response.status}).`,
       body.error?.paypal_debug_id ?? null,
+      body.error?.details ?? null,
     );
   }
 
@@ -81,4 +91,9 @@ export function needsPayPalConnection(error: unknown): boolean {
   return (
     error instanceof ApiError && (error.code === "paypal_not_connected" || error.code === "paypal_reconnect_required")
   );
+}
+
+/** True when the request failed because of the workspace's plan (trial ended, or a limit reached). */
+export function needsUpgrade(error: unknown): error is ApiError {
+  return error instanceof ApiError && (error.code === "subscription_required" || error.code === "plan_limit_reached");
 }

@@ -224,13 +224,33 @@ def summarize(analyzed: list[AnalyzedInvoice]) -> AnalysisSummary:
     )
 
 
+def watched_invoices(
+    analyzed: list[AnalyzedInvoice],
+    open_invoice_limit: int | None,
+) -> tuple[list[AnalyzedInvoice], int]:
+    """Apply the plan's open-invoice limit: keep the open invoices due first.
+
+    Invoices that are not open (drafts, paid, cancelled, pending) are always kept.
+    Returns the invoices to work with and how many open invoices were left out.
+    """
+    if open_invoice_limit is None:
+        return analyzed, 0
+    open_items = [item for item in analyzed if item.collection_state in OPEN_STATES]
+    if len(open_items) <= open_invoice_limit:
+        return analyzed, 0
+    open_items.sort(key=lambda item: (item.invoice.due_date or date.max, item.invoice.id))
+    left_out = {item.invoice.id for item in open_items[open_invoice_limit:]}
+    return [item for item in analyzed if item.invoice.id not in left_out], len(left_out)
+
+
 def analyze_invoices(
     invoices: list[InvoiceSummary],
     today: date,
     timezone: str,
+    open_invoice_limit: int | None = None,
 ) -> InvoiceAnalysisResponse:
-    """Analyze all invoices and sort them by priority (highest first)."""
-    analyzed = [analyze_invoice(invoice, today) for invoice in invoices]
+    """Analyze the invoices (within the plan's open-invoice limit), highest priority first."""
+    analyzed, unwatched = watched_invoices([analyze_invoice(invoice, today) for invoice in invoices], open_invoice_limit)
     analyzed.sort(
         key=lambda item: (-item.priority_score, item.invoice.due_date or date.max, item.invoice.id)
     )
@@ -240,4 +260,6 @@ def analyze_invoices(
         due_soon_window_days=DUE_SOON_WINDOW_DAYS,
         summary=summarize(analyzed),
         invoices=analyzed,
+        open_invoice_limit=open_invoice_limit,
+        unwatched_open_invoices=unwatched,
     )

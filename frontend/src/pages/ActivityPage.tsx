@@ -47,6 +47,12 @@ const EVENT_LABELS: Record<string, string> = {
   workspace_settings_changed: "Workspace settings changed",
   invoice_cancelled: "Invoice cancelled",
   payment_check_failed: "Payment check failed",
+  subscription_activated: "Subscription active",
+  subscription_changed: "Subscription changed",
+  subscription_cancelled: "Subscription cancelled",
+  subscription_payment_failed: "Subscription payment failed",
+  subscription_payment_received: "Subscription payment",
+  subscription_ended: "Subscription ended",
 };
 
 const EVENT_TONES: Record<string, string> = {
@@ -58,6 +64,10 @@ const EVENT_TONES: Record<string, string> = {
   payment_notifications_enabled: "text-success",
   payment_notifications_failed: "text-danger",
   payment_check_failed: "text-danger",
+  subscription_activated: "text-success",
+  subscription_payment_received: "text-success",
+  subscription_payment_failed: "text-danger",
+  subscription_ended: "text-danger",
   action_approved: "text-brand-ink",
   action_rejected: "text-muted",
 };
@@ -125,7 +135,7 @@ export function ActivityPage() {
                       </td>
                       <td className="px-4 py-3 text-ink">
                         {event.message}
-                        {SOURCE_LABELS[String(event.details?.source)] && (
+                        {!event.event_type.startsWith("subscription_") && SOURCE_LABELS[String(event.details?.source)] && (
                           <span className="mt-0.5 block text-xs text-muted">
                             Found by {SOURCE_LABELS[String(event.details.source)]}
                           </span>

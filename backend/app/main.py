@@ -18,6 +18,7 @@ from app.api.routes import (
     agent,
     audit,
     autopilot,
+    billing,
     health,
     insights,
     integrations,
@@ -90,6 +91,7 @@ def create_app() -> FastAPI:
         safety.router,
         workspace_settings.router,
         payment_check.router,
+        billing.router,
     ):
         app.include_router(router, prefix="/api", dependencies=[Depends(get_workspace_id)])
 

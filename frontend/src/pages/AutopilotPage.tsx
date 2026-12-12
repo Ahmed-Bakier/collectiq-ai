@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { BadgeCheck, Bot, Play, ShieldCheck, SkipForward, Sparkles } from "lucide-react";
-import { errorMessage } from "../api/client";
+import { errorMessage, needsUpgrade } from "../api/client";
+import { UpgradePrompt } from "../components/billing/UpgradePrompt";
 import { useAutopilotSettings, useRunAutopilot, useUpdateAutopilotSettings } from "../api/hooks";
 import type { AutopilotProposal, AutopilotRunResponse, AutopilotSettings, AutopilotTone } from "../api/types";
 import { ActionCardById } from "../components/approvals/ActionCard";
@@ -52,7 +53,7 @@ export function AutopilotPage() {
           Autopilot is paused. Turn it on to run the collection playbook.
         </p>
       )}
-      {run.isError && <ErrorBox message={errorMessage(run.error)} />}
+      {run.isError && (needsUpgrade(run.error) ? <UpgradePrompt error={run.error} /> : <ErrorBox message={errorMessage(run.error)} />)}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <ControlsPanel settings={settings} />

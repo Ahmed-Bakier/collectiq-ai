@@ -43,6 +43,7 @@ from app.schemas.insights import RiskLevel
 from app.services.actions import save_agent_run
 from app.services.approvals import approve_action, execute_action
 from app.services.audit import record_event
+from app.services.billing import UsageService, ai_allowance, has_access
 from app.services.client_insights import ClientInsightsService, build_insights, client_key
 from app.services.invoice_analysis import analyze_invoices, collectible_amount
 from app.services.invoices import InvoiceService, to_invoice_summary
@@ -166,6 +167,9 @@ class AutopilotService:
         llm: LLM | None,
         today: date,
         timezone: str,
+        *,
+        open_invoice_limit: int | None = None,
+        ai_actions_left: int | None = None,
     ) -> None:
         self._session = session
         self._invoice_service = invoice_service
@@ -173,6 +177,11 @@ class AutopilotService:
         self._llm = llm
         self._today = today
         self._timezone = timezone
+        # Plan limits: open invoices to work with, and AI drafts left this month (None: no limit).
+        # When the AI drafts run out, the autopilot keeps working with message templates.
+        self._open_invoice_limit = open_invoice_limit
+        self._ai_actions_left = ai_actions_left
+        self._ai_drafts = 0
 
     async def run(self, trigger: str) -> AutopilotRunResponse:
         settings = await get_settings_record(self._session)
@@ -182,7 +191,9 @@ class AutopilotService:
         # One PayPal read feeds both the collection analysis and the client risk levels.
         raw_invoices = await ClientInsightsService(self._invoice_service).load_invoices()
         invoices = [to_invoice_summary(invoice) for invoice in raw_invoices]
-        analysis = analyze_invoices(invoices, today=self._today, timezone=self._timezone)
+        analysis = analyze_invoices(
+            invoices, today=self._today, timezone=self._timezone, open_invoice_limit=self._open_invoice_limit
+        )
         insights = build_insights(raw_invoices, self._today, self._timezone)
         risks = {insight.client: insight.risk_level for insight in insights.clients}
 
@@ -273,6 +284,7 @@ class AutopilotService:
             )
 
         settings.last_run_at = now
+        await UsageService(self._session).add_ai_actions(self._ai_drafts)
         summary = (
             f"Autopilot ({trigger}) evaluated {len(analysis.invoices)} invoices: {len(proposals)} proposed, "
             f"{auto_count} auto-executed, {len(skipped)} skipped."
@@ -289,6 +301,7 @@ class AutopilotService:
                 "auto_executed": auto_count,
                 "skipped": len(skipped),
                 "llm_fallback_used": fallback_used,
+                "ai_drafts": self._ai_drafts,
             },
         )
         await self._session.commit()
@@ -330,8 +343,13 @@ class AutopilotService:
                 return f"A reminder was sent less than {REMINDER_COOLDOWN.days} days ago."
         return None
 
+    def _can_use_ai(self) -> bool:
+        if self._llm is None:
+            return False
+        return self._ai_actions_left is None or self._ai_drafts < self._ai_actions_left
+
     async def _draft(self, item: AnalyzedInvoice, action_type: ProposedActionType, tone: MessageTone) -> tuple[str, bool]:
-        if self._llm is not None:
+        if self._llm is not None and self._can_use_ai():
             facts = {
                 "purpose": "send the invoice"
                 if action_type is ProposedActionType.SEND_INVOICE
@@ -345,8 +363,11 @@ class AutopilotService:
                 "days_overdue": item.days_overdue,
             }
             try:
-                return await draft_from_facts(self._llm, facts, tone, "en"), False
+                message = await draft_from_facts(self._llm, facts, tone, "en")
+                self._ai_drafts += 1
+                return message, False
             except UnsafeDraftError as exc:
+                self._ai_drafts += 1  # The model ran; its answer was blocked.
                 record_event(
                     self._session,
                     event_type=AuditEventType.AI_OUTPUT_BLOCKED,
@@ -391,12 +412,14 @@ class AutopilotService:
 # ---------- Background schedule ----------
 
 async def run_scheduled_autopilot() -> None:
-    """Run the autopilot once for every workspace that can reach PayPal.
+    """Run the autopilot once for every workspace that can reach PayPal and has access.
 
     A workspace uses its own connected PayPal app; without one, only workspaces allowed
-    to use the server's PayPal app run.
+    to use the server's PayPal app run. Read-only workspaces (trial ended, subscription
+    lapsed) are skipped.
     """
     from app.agent.dependencies import get_optional_llm
+    from app.core.plans import get_plan
     from app.db.models import WorkspaceRecord
     from app.db.session import get_sessionmaker, workspace_session
     from app.db.tenancy import ALL_WORKSPACES
@@ -404,21 +427,30 @@ async def run_scheduled_autopilot() -> None:
 
     default_timezone = get_settings().business_timezone
     clients = await workspace_paypal_clients()
-    # Each workspace's own "today" (its business may be in another timezone).
     async with get_sessionmaker()(info={ALL_WORKSPACES: True}) as session:
-        timezones: dict[str, str] = {
-            workspace_id: timezone or default_timezone
-            for workspace_id, timezone in (await session.execute(
-                select(WorkspaceRecord.id, WorkspaceRecord.timezone)
-            )).all()
+        workspaces = {
+            workspace.id: workspace for workspace in (await session.execute(select(WorkspaceRecord))).scalars()
         }
 
     for workspace_id, client in clients.items():
+        workspace = workspaces.get(workspace_id)
+        if workspace is None or not has_access(workspace):
+            continue
         api = PayPalInvoicesAPI(client)
-        timezone = timezones.get(workspace_id, default_timezone)
+        # Each workspace's own "today" (its business may be in another timezone).
+        timezone = workspace.timezone or default_timezone
+        plan = get_plan(workspace.plan)
         async with workspace_session(workspace_id) as session:
+            allowance = await ai_allowance(session, plan)
             service = AutopilotService(
-                session, InvoiceService(api), api, get_optional_llm(), today_in(timezone), timezone
+                session,
+                InvoiceService(api),
+                api,
+                get_optional_llm(),
+                today_in(timezone),
+                timezone,
+                open_invoice_limit=plan.max_open_invoices,
+                ai_actions_left=allowance.remaining,
             )
             try:
                 result = await service.run(trigger="scheduled")

@@ -4,7 +4,8 @@
   PayPal app. The key finds the workspace; the signature is verified with that workspace's
   PayPal app and webhook ID.
 - `POST /api/webhooks/paypal`: the default workspace, on the PayPal app configured on the
-  server (`PAYPAL_WEBHOOK_ID`).
+  server (`PAYPAL_WEBHOOK_ID`). It also receives Owlvoice's own billing events
+  (PayPal Subscriptions), applied to the workspace each subscription belongs to.
 """
 
 from typing import Annotated
@@ -19,6 +20,7 @@ from app.core.exceptions import WebhooksNotConfiguredError
 from app.db.models import PayPalConnectionRecord
 from app.integrations.paypal.client import PayPalClient
 from app.integrations.paypal.dependencies import get_paypal_client, get_paypal_client_factory
+from app.integrations.paypal.subscriptions import PayPalSubscriptionsAPI
 from app.services.paypal_connections import PayPalClientFactory
 from app.services.webhooks import PayPalWebhookService, WebhookRejectedError
 
@@ -32,10 +34,17 @@ def _error(status_code: int, code: str, message: str) -> JSONResponse:
     )
 
 
-async def _handle(session: AsyncSession, client: PayPalClient, webhook_id: str, request: Request) -> JSONResponse:
+async def _handle(
+    session: AsyncSession,
+    client: PayPalClient,
+    webhook_id: str,
+    request: Request,
+    subscriptions: PayPalSubscriptionsAPI | None = None,
+) -> JSONResponse:
     """Verify and process one event. Only PayPal-signed events are processed, each once."""
+    service = PayPalWebhookService(session, client, webhook_id, subscriptions)
     try:
-        result = await PayPalWebhookService(session, client, webhook_id).handle(request.headers, await request.body())
+        result = await service.handle(request.headers, await request.body())
     except WebhookRejectedError as exc:
         return _error(400, "webhook_rejected", str(exc))
     return JSONResponse({"status": result.status, "event_type": result.event_type, "invoice_id": result.invoice_id})
@@ -51,7 +60,7 @@ async def paypal_webhook(
     webhook_id = (get_settings().paypal_webhook_id or "").strip()
     if not webhook_id:
         raise WebhooksNotConfiguredError("Set PAYPAL_WEBHOOK_ID to receive PayPal webhooks.")
-    return await _handle(session, client, webhook_id, request)
+    return await _handle(session, client, webhook_id, request, PayPalSubscriptionsAPI(client))
 
 
 @router.post("/paypal/{webhook_key}")

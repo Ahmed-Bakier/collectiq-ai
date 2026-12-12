@@ -50,12 +50,16 @@ class AgentRunContext:
     tool_records: list[ToolCallRecord] = field(default_factory=list)
     insights: InsightsResponse | None = None
     last_reminders: dict[str, datetime] = field(default_factory=dict)
+    # The plan's limit on open invoices the agent works with (None: no limit).
+    open_invoice_limit: int | None = None
 
     async def get_analysis(self) -> InvoiceAnalysisResponse:
         """Load PayPal invoices and analyze them once per run."""
         if self.analysis is None:
             invoices = await self.invoice_service.list_all_invoices()
-            self.analysis = analyze_invoices(invoices, today=self.today, timezone=self.timezone)
+            self.analysis = analyze_invoices(
+                invoices, today=self.today, timezone=self.timezone, open_invoice_limit=self.open_invoice_limit
+            )
         return self.analysis
 
     async def get_insights(self) -> InsightsResponse:

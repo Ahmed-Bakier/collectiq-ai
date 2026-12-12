@@ -45,6 +45,15 @@ services:
       # Public https address (e.g. https://<service>.onrender.com): workspaces' PayPal webhooks point here.
       - key: PUBLIC_BASE_URL
         sync: false
-      # Webhook ID of the server's PayPal app (default workspace only).
+      # Webhook ID of the server's PayPal app (default workspace and Owlvoice's billing events).
       - key: PAYPAL_WEBHOOK_ID
+        sync: false
+      # Billing: PayPal Subscriptions plan IDs printed by backend/scripts/setup_billing_plans.py (not secret).
+      - key: PAYPAL_PLAN_PRO_MONTHLY
+        sync: false
+      - key: PAYPAL_PLAN_PRO_YEARLY
+        sync: false
+      - key: PAYPAL_PLAN_AGENCY_MONTHLY
+        sync: false
+      - key: PAYPAL_PLAN_AGENCY_YEARLY
         sync: false

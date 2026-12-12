@@ -27,12 +27,14 @@ class CollectionAgent:
         today: date,
         timezone: str,
         last_reminders: dict[str, datetime] | None = None,
+        open_invoice_limit: int | None = None,
     ) -> None:
         self._llm = llm
         self._invoice_service = invoice_service
         self._today = today
         self._timezone = timezone
         self._last_reminders = last_reminders or {}
+        self._open_invoice_limit = open_invoice_limit
 
     async def run(self, user_message: str) -> AgentRunResponse:
         context = AgentRunContext(
@@ -40,6 +42,7 @@ class CollectionAgent:
             today=self._today,
             timezone=self._timezone,
             last_reminders=self._last_reminders,
+            open_invoice_limit=self._open_invoice_limit,
         )
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": build_system_prompt(self._today, self._timezone)},

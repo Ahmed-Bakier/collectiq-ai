@@ -8,6 +8,7 @@ import type {
   AutopilotSettingsUpdate,
   ApprovalStatus,
   AuditEvent,
+  BillingInfo,
   ConnectPayPalRequest,
   InsightsResponse,
   InvoiceAnalysisResponse,
@@ -18,6 +19,7 @@ import type {
   PaymentCheckRun,
   PaymentCheckStatus,
   SafetyReport,
+  SubscribeRequest,
   WorkspaceSettings,
 } from "./types";
 
@@ -282,6 +284,52 @@ export function useRunPaymentCheck() {
     onSuccess: (run) => {
       queryClient.setQueryData(["payment-check"], run);
       void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "payment-check" });
+    },
+  });
+}
+
+// ---------- Billing ----------
+
+export function useBilling() {
+  return useQuery({
+    queryKey: ["billing"],
+    queryFn: () => apiFetch<BillingInfo>("/billing"),
+    staleTime: 60_000,
+    refetchInterval: 5 * 60_000,
+  });
+}
+
+// Returns PayPal's approval link; the page then sends the admin to PayPal.
+export function useSubscribe() {
+  return useMutation({
+    mutationFn: (request: SubscribeRequest) =>
+      apiFetch<{ approval_url: string }>("/billing/subscribe", { method: "POST", body: JSON.stringify(request) }),
+  });
+}
+
+// A new plan or status changes what every view may do: refresh them all.
+export function useSyncBilling() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (subscriptionId?: string) =>
+      apiFetch<BillingInfo>("/billing/sync", {
+        method: "POST",
+        body: JSON.stringify({ subscription_id: subscriptionId ?? null }),
+      }),
+    onSuccess: (billing) => {
+      queryClient.setQueryData(["billing"], billing);
+      void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== "billing" });
+    },
+  });
+}
+
+export function useCancelSubscription() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch<BillingInfo>("/billing/cancel", { method: "POST" }),
+    onSuccess: (billing) => {
+      queryClient.setQueryData(["billing"], billing);
+      void queryClient.invalidateQueries({ queryKey: ["audit"] });
     },
   });
 }

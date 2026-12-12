@@ -1,7 +1,20 @@
 import { NavLink, Outlet } from "react-router";
-import { Bot, FileText, History, LayoutDashboard, Lock, Plug, ShieldCheck, Sparkles, Users, type LucideIcon } from "lucide-react";
+import {
+  Bot,
+  CreditCard,
+  FileText,
+  History,
+  LayoutDashboard,
+  Lock,
+  Plug,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { usePayPalStatus } from "../../api/hooks";
 import { AccountControls } from "../../auth/AccountControls";
+import { BillingBanner } from "../billing/BillingBanner";
 import { OwlvoiceLogo } from "../brand/OwlvoiceLogo";
 import { PaymentNotifier } from "./PaymentNotifier";
 
@@ -22,6 +35,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/activity", label: "Activity Log", icon: History },
   { to: "/safety", label: "Safety", icon: Lock },
   { to: "/integrations", label: "Integrations", icon: Plug },
+  { to: "/billing", label: "Billing", icon: CreditCard },
 ];
 
 export function AppLayout() {
@@ -57,6 +71,7 @@ export function AppLayout() {
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
         <div className="mx-auto max-w-6xl">
+          <BillingBanner />
           <Outlet />
         </div>
       </main>
