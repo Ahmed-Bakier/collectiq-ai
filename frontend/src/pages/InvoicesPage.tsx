@@ -11,6 +11,7 @@ import { Download, Search, Sparkles } from "lucide-react";
 import { useInvoiceAnalysis } from "../api/hooks";
 import type { AnalyzedInvoice } from "../api/types";
 import { LoadingState, PageHeader, PriorityBadge, StateBadge } from "../components/common/ui";
+import { WatchLimitNotice } from "../components/billing/WatchLimitNotice";
 import { QueryError } from "../components/common/QueryError";
 import { clientName, formatDate, formatMoney } from "../lib/format";
 
@@ -215,6 +216,7 @@ export function InvoicesPage() {
 
       {analysis.isPending && <LoadingState label="Loading invoices from PayPal…" />}
       {analysis.isError && <QueryError error={analysis.error} onRetry={() => analysis.refetch()} />}
+      {analysis.data && <WatchLimitNotice data={analysis.data} />}
       {analysis.data && (
         <AgGridProvider modules={GRID_MODULES}>
           <AgGridReact<AnalyzedInvoice>

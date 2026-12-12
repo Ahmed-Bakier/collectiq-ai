@@ -1,10 +1,14 @@
 import { Plug } from "lucide-react";
 import { Link } from "react-router";
-import { ApiError, errorMessage, needsPayPalConnection } from "../../api/client";
+import { ApiError, errorMessage, needsPayPalConnection, needsUpgrade } from "../../api/client";
+import { UpgradePrompt } from "../billing/UpgradePrompt";
 import { ErrorState } from "./ui";
 
-/** A failed request: a "Connect PayPal" prompt when PayPal is missing, otherwise the error. */
+/** A failed request: a "Connect PayPal" or "See plans" prompt when that is the fix, otherwise the error. */
 export function QueryError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  if (needsUpgrade(error)) {
+    return <UpgradePrompt error={error} />;
+  }
   if (needsPayPalConnection(error)) {
     const reconnect = error instanceof ApiError && error.code === "paypal_reconnect_required";
     return <ConnectPayPalPrompt reconnect={reconnect} />;

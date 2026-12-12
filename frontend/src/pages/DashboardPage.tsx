@@ -12,6 +12,7 @@ import {
   PriorityBadge,
   StateBadge,
 } from "../components/common/ui";
+import { WatchLimitNotice } from "../components/billing/WatchLimitNotice";
 import { QueryError } from "../components/common/QueryError";
 import { InsightsSection } from "../components/insights/InsightsSection";
 import { clientName, formatDate, formatMoney } from "../lib/format";
@@ -97,6 +98,7 @@ export function DashboardPage() {
 
       {analysis.isPending && <LoadingState label="Loading invoices from PayPal…" />}
       {analysis.isError && <QueryError error={analysis.error} onRetry={() => analysis.refetch()} />}
+      {analysis.data && <WatchLimitNotice data={analysis.data} />}
       {analysis.data && <DashboardContent data={analysis.data} />}
     </div>
   );

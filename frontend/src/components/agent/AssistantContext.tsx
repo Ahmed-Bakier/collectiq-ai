@@ -9,6 +9,8 @@ export interface ChatMessage {
   text: string;
   run?: AgentRunResponse;
   error?: string;
+  // The failed request itself, so the page can offer the fix (connect PayPal, see plans).
+  failure?: unknown;
 }
 
 interface AssistantContextValue {
@@ -35,7 +37,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         onError: (error) =>
           setMessages((previous) => [
             ...previous,
-            { id: crypto.randomUUID(), role: "agent", text: "", error: errorMessage(error) },
+            { id: crypto.randomUUID(), role: "agent", text: "", error: errorMessage(error), failure: error },
           ]),
       });
     },
