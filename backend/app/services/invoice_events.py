@@ -41,9 +41,13 @@ class InvoiceEvents:
         rows = await self._session.execute(select(InvoiceStateRecord.invoice_id, InvoiceStateRecord.status))
         return {invoice_id: status for invoice_id, status in rows.all()}
 
-    async def last_status(self, invoice_id: str) -> str | None:
+    async def already_announced(self, invoice_id: str, status: str) -> bool:
+        """True when this status was already announced for the invoice (by a webhook or the check).
+
+        A status the payment check only recorded on its first run was never announced.
+        """
         record = await self._state(invoice_id)
-        return record.status if record else None
+        return record is not None and record.announced_status == status
 
     async def remember(self, invoice_id: str, status: str) -> None:
         """Store the status seen now (the next change is compared with it)."""
@@ -71,6 +75,7 @@ class InvoiceEvents:
             message=f"Payment received from {client} for invoice {number}: {amount} (PayPal status {status}).",
             details=details,
         )
+        await self._mark_announced(invoice.id, status)
         if status in FULLY_PAID:
             await self.withdraw_pending(invoice.id, "the invoice was paid", source)
 
@@ -87,6 +92,7 @@ class InvoiceEvents:
             message=f"Invoice {number} for {client} was cancelled in PayPal.",
             details=details,
         )
+        await self._mark_announced(invoice.id, invoice.status.upper())
         await self.withdraw_pending(invoice.id, "the invoice was cancelled", source)
 
     async def withdraw_pending(self, invoice_id: str, reason: str, source: Source) -> int:
@@ -112,6 +118,14 @@ class InvoiceEvents:
             )
             withdrawn += 1
         return withdrawn
+
+    async def _mark_announced(self, invoice_id: str, status: str) -> None:
+        record = await self._state(invoice_id)
+        if record is None:
+            record = InvoiceStateRecord(invoice_id=invoice_id, status=status, seen_at=utc_now())
+            self._session.add(record)
+        record.status = status
+        record.announced_status = status
 
     async def _state(self, invoice_id: str) -> InvoiceStateRecord | None:
         result = await self._session.execute(
