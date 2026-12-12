@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import get_invoice_service
+from app.api.dependencies import get_invoice_service, require_subscription
 from app.api.workspace import get_current_workspace, get_session
 from app.core.config import get_settings
 from app.core.exceptions import NotFoundError, TooManyRequestsError
@@ -55,7 +55,7 @@ async def get_payment_check(
     return _status(record or workspace)
 
 
-@router.post("/check", response_model=PaymentCheckRun)
+@router.post("/check", response_model=PaymentCheckRun, dependencies=[Depends(require_subscription)])
 async def run_payment_check(
     workspace: Annotated[WorkspaceRecord, Depends(get_current_workspace)],
     session: Annotated[AsyncSession, Depends(get_session)],

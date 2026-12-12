@@ -188,14 +188,17 @@ def test_a_successful_run_clears_the_error(book: FakeInvoiceBook, db_sessionmake
 # ---------- On a schedule ----------
 
 
-def test_scheduled_run_checks_every_workspace_and_survives_a_failure(
+def test_scheduled_run_checks_every_workspace_with_access_and_survives_a_failure(
     monkeypatch: pytest.MonkeyPatch, db_sessionmaker: async_sessionmaker[AsyncSession]
 ) -> None:
-    clients = {"ws-broken": object(), DEFAULT_WORKSPACE_ID: object(), "ws-other": object()}
+    clients = {"ws-broken": object(), DEFAULT_WORKSPACE_ID: object(), "ws-expired": object(), "ws-other": object()}
     runs: list[str] = []
 
     async def fake_clients() -> dict[str, Any]:
         return clients
+
+    async def with_access() -> set[str]:
+        return {"ws-broken", DEFAULT_WORKSPACE_ID, "ws-other"}  # ws-expired is read-only.
 
     async def fake_check(workspace_id: str, api: Any) -> PaymentCheckResult:
         runs.append(workspace_id)
@@ -203,9 +206,11 @@ def test_scheduled_run_checks_every_workspace_and_survives_a_failure(
             raise RuntimeError("boom")
         return PaymentCheckResult(0, 0, 0, 0)
 
+    import app.services.billing as billing
     import app.services.paypal_connections as paypal_connections
 
     monkeypatch.setattr(paypal_connections, "workspace_paypal_clients", fake_clients)
+    monkeypatch.setattr(billing, "workspace_ids_with_access", with_access)
     monkeypatch.setattr(payment_check, "check_workspace", fake_check)
     monkeypatch.setattr(payment_check, "PayPalInvoicesAPI", lambda client: client)
 

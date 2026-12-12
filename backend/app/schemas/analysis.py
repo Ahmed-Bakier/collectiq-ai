@@ -74,3 +74,7 @@ class InvoiceAnalysisResponse(BaseModel):
     due_soon_window_days: int
     summary: AnalysisSummary
     invoices: list[AnalyzedInvoice]  # Sorted by priority, highest first.
+    # The plan's limit on open invoices Owlvoice watches (None: no limit), and how many
+    # open invoices were left out because of it (the ones due last).
+    open_invoice_limit: int | None = None
+    unwatched_open_invoices: int = 0

@@ -18,6 +18,7 @@ from app.core.config import get_settings
 from app.core.crypto import decrypt_secret, encrypt_secret
 from app.core.exceptions import PayPalReconnectRequiredError
 from app.db.models import AuditEventRecord, PayPalConnectionRecord, WorkspaceRecord
+from app.db.models import trial_end_from_now
 from app.db.tenancy import ALL_WORKSPACES, workspace_info
 from app.db.types import utc_now
 from app.integrations.paypal.auth import TOKEN_PATH, PayPalTokenProvider
@@ -102,7 +103,7 @@ def setup(
 
 def act_as(workspace_id: str, *, role: str = "admin", uses_platform_paypal: bool = False) -> None:
     workspace = WorkspaceRecord(id=workspace_id, name=workspace_id, uses_platform_paypal=uses_platform_paypal,
-                                created_at=utc_now())
+                                created_at=utc_now(), plan="trial", trial_ends_at=trial_end_from_now())
     app.dependency_overrides[get_current_workspace] = lambda: workspace
     app.dependency_overrides[get_principal] = lambda: Principal(user_id="user_1", org_id=f"org_{workspace_id}",
                                                                 org_role=role)
@@ -319,7 +320,7 @@ def test_scheduler_runs_each_workspace_with_its_own_paypal_app(
     runs: list[tuple[str, object]] = []
 
     class FakeAutopilot:
-        def __init__(self, session: AsyncSession, invoices: Any, api: Any, *args: Any) -> None:
+        def __init__(self, session: AsyncSession, invoices: Any, api: Any, *args: Any, **limits: Any) -> None:
             self.workspace = session.info["workspace_id"]
             self.client = api._client
 

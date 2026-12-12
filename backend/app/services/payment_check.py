@@ -175,11 +175,14 @@ async def run_background_check(runner: PaymentCheckRunner, workspace_id: str, ap
 
 
 async def run_scheduled_payment_check() -> None:
-    """Check every workspace that can reach PayPal; one failure never stops the others."""
+    """Check every workspace that can reach PayPal and has access; one failure never stops the others."""
+    from app.services.billing import workspace_ids_with_access
     from app.services.paypal_connections import workspace_paypal_clients
 
-    for workspace_id, client in (await workspace_paypal_clients()).items():
-        if not claim_background_check(workspace_id):
+    clients = await workspace_paypal_clients()
+    with_access = await workspace_ids_with_access()
+    for workspace_id, client in clients.items():
+        if workspace_id not in with_access or not claim_background_check(workspace_id):
             continue
         await run_background_check(check_workspace, workspace_id, PayPalInvoicesAPI(client))
 
