@@ -6,7 +6,7 @@ PayPal app is never used for billing.
 
 import re
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from pydantic import Field
@@ -83,14 +83,25 @@ class PayPalSubscriptionsAPI:
         self._client = client
 
     async def create_subscription(
-        self, plan_id: str, custom_id: str, return_url: str, cancel_url: str
+        self,
+        plan_id: str,
+        custom_id: str,
+        return_url: str,
+        cancel_url: str,
+        start_time: datetime | None = None,
     ) -> PayPalSubscription:
-        """Start a subscription; the buyer approves it on PayPal at `approval_url`."""
-        payload = await self._client.post(
-            SUBSCRIPTIONS_PATH,
-            {"plan_id": plan_id, "custom_id": custom_id, "application_context": _context(return_url, cancel_url)},
-            request_id=str(uuid.uuid4()),
-        )
+        """Start a subscription; the buyer approves it on PayPal at `approval_url`.
+
+        With `start_time` (in the future), PayPal takes the first payment on that date instead of now.
+        """
+        body: dict[str, Any] = {
+            "plan_id": plan_id,
+            "custom_id": custom_id,
+            "application_context": _context(return_url, cancel_url),
+        }
+        if start_time is not None:
+            body["start_time"] = start_time.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        payload = await self._client.post(SUBSCRIPTIONS_PATH, body, request_id=str(uuid.uuid4()))
         subscription = PayPalSubscription.model_validate(payload)
         if subscription.approval_url is None:
             raise PayPalAPIError(502, "PayPal did not return an approval link.")

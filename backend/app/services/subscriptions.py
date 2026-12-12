@@ -9,7 +9,7 @@ workspace ID, so a subscription can only ever attach to the workspace that start
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select
@@ -25,6 +25,7 @@ from app.core.plans import (
     get_plan,
 )
 from app.db.models import WorkspaceRecord
+from app.db.types import utc_now
 from app.integrations.paypal.subscriptions import (
     PLAN_ID_PATTERN,
     SUBSCRIPTION_ID_PATTERN,
@@ -89,6 +90,28 @@ def billing_return_urls() -> tuple[str, str]:
     settings = get_settings()
     base = (settings.public_base_url or settings.frontend_origin).strip().rstrip("/")
     return f"{base}/billing?status=returned", f"{base}/billing?status=cancelled"
+
+
+# A start date closer than this is not worth deferring: the first payment is taken right away.
+MIN_DEFERRED_START = timedelta(hours=1)
+
+
+def new_subscription_start(workspace: WorkspaceRecord, now: datetime | None = None) -> datetime | None:
+    """When a NEW subscription should take its first payment, so nobody pays twice for the same days.
+
+    During the trial: when the trial ends. After a cancellation: when the period already paid for
+    ends. Otherwise (or when that is less than an hour away): None, meaning right away.
+    """
+    current = now or utc_now()
+    if get_plan(workspace.plan).id is PlanId.TRIAL and not workspace.subscription_status:
+        paid_until = workspace.trial_ends_at
+    elif workspace.subscription_status == SubscriptionStatus.CANCELLED.value:
+        paid_until = workspace.current_period_end
+    else:
+        paid_until = None
+    if paid_until is None or paid_until - current < MIN_DEFERRED_START:
+        return None
+    return paid_until
 
 
 # ---------- Applying PayPal's state to a workspace ----------
@@ -227,7 +250,10 @@ class SubscriptionService:
         return workspace
 
     async def start(self, workspace_id: str, plan: PlanId, interval: BillingInterval) -> str:
-        """Subscribe, or move a paying workspace to another plan. Returns PayPal's approval link."""
+        """Subscribe, or move a paying workspace to another plan. Returns PayPal's approval link.
+
+        A new subscription's first payment waits until the trial or the cancelled paid period ends.
+        """
         if plan not in (PlanId.PRO, PlanId.AGENCY):
             raise ConflictError("Choose Pro or Agency.")
         workspace = await self._workspace(workspace_id)
@@ -239,7 +265,9 @@ class SubscriptionService:
                 raise ConflictError(f"The workspace is already on {_label(plan.value, interval.value)}.")
             return await self._api.revise_subscription(workspace.paypal_subscription_id, plan_id, return_url, cancel_url)
 
-        subscription = await self._api.create_subscription(plan_id, workspace.id, return_url, cancel_url)
+        subscription = await self._api.create_subscription(
+            plan_id, workspace.id, return_url, cancel_url, start_time=new_subscription_start(workspace)
+        )
         assert subscription.approval_url is not None
         return subscription.approval_url
 

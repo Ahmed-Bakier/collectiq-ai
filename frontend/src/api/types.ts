@@ -399,6 +399,8 @@ export interface BillingInfo {
   current_period_end: string | null;
   // False until the PayPal plans are set up on the server.
   can_subscribe: boolean;
+  // When a new subscription would take its first payment (end of the trial or of the paid period); null = now.
+  new_subscription_starts_at: string | null;
   limits: PlanLimits;
   usage: {
     ai_actions_used: number;
