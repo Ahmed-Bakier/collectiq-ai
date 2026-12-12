@@ -88,7 +88,7 @@ PayPal is the system of record. Owlvoice stores only its own proposals, the audi
 | **Manage webhooks** 🆕 | `GET` / `POST /v1/notifications/webhooks`, `DELETE /v1/notifications/webhooks/{id}` | Payment notifications are registered when a workspace connects PayPal (reusing an existing one) and removed when it disconnects |
 | **Verify webhook signature** 🆕 | `POST /v1/notifications/verify-webhook-signature` | Every incoming webhook is verified with PayPal, using the workspace's own app, before it is trusted |
 | **Invoice payment page** 🆕 | `recipient_view_url` | Payment links and QR codes for clients |
-| **Subscriptions** 🆕 | `POST /v1/billing/subscriptions`, `GET /v1/billing/subscriptions/{id}`, `POST .../{id}/revise`, `POST .../{id}/cancel` | Owlvoice's own billing: subscribe (approved on PayPal), re-read the subscription before any change, change plan, cancel |
+| **Subscriptions** 🆕 | `POST /v1/billing/subscriptions`, `GET /v1/billing/subscriptions/{id}`, `POST .../{id}/revise`, `POST .../{id}/cancel` | Owlvoice's own billing: subscribe (approved on PayPal; first payment deferred to the end of the trial or paid period), re-read the subscription before any change, change plan, cancel |
 | **Catalog products and plans** 🆕 | `GET` / `POST /v1/catalogs/products`, `GET` / `POST /v1/billing/plans` | The Owlvoice product and its four plans (setup script, idempotent) |
 | **Billing webhooks** 🆕 | `BILLING.SUBSCRIPTION.*`, `PAYMENT.SALE.COMPLETED` → `POST /api/webhooks/paypal` | Subscription activated, changed, cancelled, suspended or expired; payments received or failed |
 | Create draft invoice | `POST /v2/invoicing/invoices` | Sandbox seed scripts only |
@@ -370,6 +370,7 @@ Restart the backend and connect a client to `http://localhost:8000/mcp/` with th
 - **AI actions**: one per agent run, AI rewrite, or AI-drafted autopilot message. When they run out, the agent and rewrites answer `402 plan_limit_reached` (with the reset date, the 1st of next month in UTC) and the autopilot keeps working with templates.
 - **Open invoices over the limit**: the analysis, the agent and the autopilot work with the ones due first; the app shows "Watching 150 of 210 open invoices".
 - **Read-only** when the trial ends, after a cancelled subscription's paid period, or when PayPal suspends or expires it: data, the Activity Log and Billing stay visible; the AI, the autopilot, approving and executing actions, and the payment check stop with `402 subscription_required` until the workspace subscribes. A failed renewal keeps access for 7 more days while PayPal retries.
+- **Nobody pays twice for the same days:** a subscription started during the trial takes its first payment when the trial ends, and one started after cancelling (while the paid period still runs) when that period ends (PayPal `start_time`). The plan cards say when the first charge happens.
 - Billing runs on **the server's PayPal app** (Owlvoice's own account), never on a workspace's connected app. Each subscription carries the workspace ID (`custom_id`), and the subscription is always re-read from PayPal before a workspace's plan changes.
 
 **Set it up (Sandbox):**
@@ -433,7 +434,7 @@ source .venv/bin/activate
 python -m pytest -q
 ```
 
-**286 tests**, all offline, run on SQLite and (in CI) PostgreSQL: PayPal is replaced by stateful `httpx.MockTransport` fakes and the LLM by scripted fakes, with a temporary database per test. They cover the PayPal client and OAuth, invoice analysis, the agent loop and tool guardrails, the approval engine (hash binding, expiry, execute-once, outcome unknown, verification), edits and AI rewrites, the autopilot policy, client insights and forecast, the message safety check, prompt injection, rate limiting, production frontend serving, **webhooks** (signature rejection, duplicates, payment recording, withdrawing pending actions), **payment links** (URL validation, non-collectible invoices), the **MCP server** (bearer auth, proposals wait for approval, guardrails cannot be bypassed, no execute tool), **workspaces** (sign-in, isolation, each workspace's own PayPal app), **per-workspace webhooks** (routing by key, verification with the workspace's app, automatic registration, retry and removal), **workspace timezones**, the **payment check** (silent first run, announced once with webhooks, cancellations, safety net, schedule, on open, once a minute, failures), **plans and billing** (trial, read-only access, AI and open-invoice limits, monthly usage, PayPal Subscriptions: subscribe, return from PayPal, change plan, cancel, failed payments, billing webhooks, subscriptions of other workspaces refused, the idempotent plan setup script) and the **database migrations**.
+**291 tests**, all offline, run on SQLite and (in CI) PostgreSQL: PayPal is replaced by stateful `httpx.MockTransport` fakes and the LLM by scripted fakes, with a temporary database per test. They cover the PayPal client and OAuth, invoice analysis, the agent loop and tool guardrails, the approval engine (hash binding, expiry, execute-once, outcome unknown, verification), edits and AI rewrites, the autopilot policy, client insights and forecast, the message safety check, prompt injection, rate limiting, production frontend serving, **webhooks** (signature rejection, duplicates, payment recording, withdrawing pending actions), **payment links** (URL validation, non-collectible invoices), the **MCP server** (bearer auth, proposals wait for approval, guardrails cannot be bypassed, no execute tool), **workspaces** (sign-in, isolation, each workspace's own PayPal app), **per-workspace webhooks** (routing by key, verification with the workspace's app, automatic registration, retry and removal), **workspace timezones**, the **payment check** (silent first run, announced once with webhooks, cancellations, safety net, schedule, on open, once a minute, failures), **plans and billing** (trial, read-only access, AI and open-invoice limits, monthly usage, PayPal Subscriptions: subscribe, return from PayPal, change plan, cancel, failed payments, billing webhooks, subscriptions of other workspaces refused, the idempotent plan setup script) and the **database migrations**.
 
 Frontend checks:
 
@@ -496,7 +497,7 @@ collectiq-ai/
 │   │   ├── services/       # analysis, insights, approvals, autopilot, audit, safety, webhooks, payment links
 │   │   └── mcp_server.py   # MCP server (read + propose tools, bearer auth)
 │   ├── scripts/            # Sandbox checks, seed, payment simulation and billing plan setup (dry run by default)
-│   └── tests/              # 286 offline tests
+│   └── tests/              # 291 offline tests
 ├── frontend/src/           # React app (pages, components, API hooks, payment notifier, QR panel)
 ├── docs/
 │   ├── architecture/       # agent, approval engine, data model, PayPal integration

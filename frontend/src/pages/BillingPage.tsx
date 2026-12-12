@@ -411,6 +411,12 @@ function PlanCard({
         >
           {pending ? "Opening PayPal…" : label}
         </button>
+        {!paying && billing.new_subscription_starts_at && (
+          <p className="text-center text-xs text-muted">
+            No charge until {formatDate(billing.new_subscription_starts_at)}
+            {billing.status === "trialing" ? ", when your trial ends." : ", when your paid period ends."}
+          </p>
+        )}
       </div>
     </Card>
   );
