@@ -136,6 +136,45 @@ def test_existing_workspaces_keep_the_server_timezone(tmp_path: Path, monkeypatc
     assert schema_differences(database) == []
 
 
+def test_billing_moves_default_to_internal_and_starts_trials(tmp_path: Path) -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from alembic import command
+
+    database = tmp_path / "billing.db"
+    config = alembic_config(sqlite_url(database))
+    command.upgrade(config, "0008_invoice_announced_status")
+    engine = create_engine(sqlite_url(database))
+    with engine.begin() as connection:
+        connection.execute(text("INSERT INTO workspaces (id, name, uses_platform_paypal, created_at, timezone) "
+                                "VALUES ('ws-2', 'Second', 0, '2026-12-01', 'UTC')"))
+    engine.dispose()
+
+    before = datetime.now(timezone.utc)
+    command.upgrade(config, "head")
+
+    engine = create_engine(sqlite_url(database))
+    with engine.connect() as connection:
+        rows = {
+            row.id: row
+            for row in connection.execute(text("SELECT id, plan, trial_ends_at, subscription_status FROM workspaces"))
+        }
+    engine.dispose()
+    assert rows["default"].plan == "internal"
+    assert rows["default"].trial_ends_at is None
+    assert rows["ws-2"].plan == "trial"
+    assert rows["ws-2"].subscription_status is None
+    trial_ends_at = datetime.fromisoformat(str(rows["ws-2"].trial_ends_at)).replace(tzinfo=timezone.utc)
+    assert before + timedelta(days=7) - timedelta(minutes=1) < trial_ends_at < before + timedelta(days=7, minutes=1)
+    assert schema_differences(database) == []
+
+    command.downgrade(config, "0008_invoice_announced_status")  # The downgrade keeps the workspaces.
+    engine = create_engine(sqlite_url(database))
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT COUNT(*) FROM workspaces")).scalar() == 2
+    engine.dispose()
+
+
 def test_empty_version_table_is_treated_as_no_history(tmp_path: Path) -> None:
     """`alembic check` on a pre-Alembic database leaves an empty alembic_version table behind."""
     database = tmp_path / "checked.db"

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.workspace import get_current_workspace
 from app.db.models import ActionRecord, AuditEventRecord, WorkspaceRecord
+from app.db.models import trial_end_from_now
 from app.db.tenancy import WorkspaceScopeError, workspace_info
 from app.db.types import utc_now
 from app.main import app
@@ -33,8 +34,8 @@ def other_workspace(db_sessionmaker: async_sessionmaker[AsyncSession]) -> Iterat
 
 def use_workspace(workspace_id: str, *, uses_platform_paypal: bool = True) -> None:
     """Act as a user of another workspace (PayPal connected, so only isolation is tested)."""
-    workspace = WorkspaceRecord(id=workspace_id, name="Other business",
-                                uses_platform_paypal=uses_platform_paypal, created_at=utc_now())
+    workspace = WorkspaceRecord(id=workspace_id, name="Other business", uses_platform_paypal=uses_platform_paypal,
+                                created_at=utc_now(), plan="trial", trial_ends_at=trial_end_from_now())
     app.dependency_overrides[get_current_workspace] = lambda: workspace
 
 

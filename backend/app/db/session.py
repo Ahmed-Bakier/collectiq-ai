@@ -86,6 +86,8 @@ async def ensure_default_workspace(engine: AsyncEngine) -> None:
                     name="Default workspace",
                     uses_platform_paypal=True,
                     created_at=utc_now(),
+                    plan="internal",
+                    trial_ends_at=None,
                 )
             )
             await session.commit()
