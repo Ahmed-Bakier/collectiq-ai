@@ -37,7 +37,11 @@ from app.services.billing import (
     has_access,
     trial_days_left,
 )
-from app.services.subscriptions import SubscriptionService, configured_plan_ids
+from app.services.subscriptions import (
+    SubscriptionService,
+    configured_plan_ids,
+    new_subscription_start,
+)
 
 router = APIRouter(prefix="/billing", tags=["billing"])
 
@@ -78,6 +82,9 @@ class BillingResponse(BaseModel):
     current_period_end: datetime | None
     # False until the PayPal plan IDs are set on the server (subscribing is then unavailable).
     can_subscribe: bool
+    # When a new subscription would take its first payment (end of the trial or of the paid period);
+    # None = right away.
+    new_subscription_starts_at: datetime | None
     limits: PlanLimits
     usage: BillingUsage
     plans: list[PlanOffer]
@@ -187,6 +194,7 @@ def _billing_response(workspace: WorkspaceRecord, plan: Plan, allowance: AIAllow
         billing_interval=workspace.billing_interval,
         current_period_end=workspace.current_period_end,
         can_subscribe=len(configured_plan_ids()) == len(PAID_PLANS) * len(BillingInterval),
+        new_subscription_starts_at=new_subscription_start(workspace),
         limits=_limits(plan),
         usage=BillingUsage(
             ai_actions_used=allowance.used,

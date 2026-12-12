@@ -456,3 +456,75 @@ def test_workspace_webhooks_never_handle_billing_events(
 
     assert asyncio.run(handle()) == "ignored"
     assert load(db_sessionmaker).subscription_status is None
+
+
+# ---------- No paying twice for the same days ----------
+
+
+def created_body(paypal: FakeSubscriptions) -> dict[str, Any]:
+    [body] = [body for _, path, body in paypal.writes() if path == "/v1/billing/subscriptions"]
+    return body
+
+
+def zulu(value: datetime) -> str:
+    return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def test_subscribing_during_the_trial_starts_billing_when_it_ends(
+    paypal: FakeSubscriptions, db_sessionmaker: async_sessionmaker[AsyncSession]
+) -> None:
+    trial_end = utc_now() + timedelta(days=5)
+    update(db_sessionmaker, trial_ends_at=trial_end)
+    client = act_as()
+
+    client.post("/api/billing/subscribe", json={"plan": "pro", "interval": "monthly"})
+
+    assert created_body(paypal)["start_time"] == zulu(trial_end)
+    assert client.get("/api/billing").json()["new_subscription_starts_at"] is not None
+
+
+@pytest.mark.parametrize("trial_left", [timedelta(days=-1), timedelta(minutes=30)])
+def test_ended_or_ending_trial_is_billed_right_away(
+    paypal: FakeSubscriptions, db_sessionmaker: async_sessionmaker[AsyncSession], trial_left: timedelta
+) -> None:
+    update(db_sessionmaker, trial_ends_at=utc_now() + trial_left)
+
+    act_as().post("/api/billing/subscribe", json={"plan": "pro", "interval": "monthly"})
+
+    assert "start_time" not in created_body(paypal)
+
+
+def test_resubscribing_after_cancelling_waits_for_the_paid_period(
+    paypal: FakeSubscriptions, db_sessionmaker: async_sessionmaker[AsyncSession]
+) -> None:
+    paid_until = utc_now() + timedelta(days=30)
+    paying(db_sessionmaker, subscription_status="cancelled", current_period_end=paid_until)
+    paypal.add(status="CANCELLED", next_billing=None)
+    client = act_as()
+
+    client.post("/api/billing/subscribe", json={"plan": "agency", "interval": "monthly"})
+
+    body = created_body(paypal)  # A new subscription: a cancelled one cannot be revised.
+    assert body["start_time"] == zulu(paid_until)
+    assert body["plan_id"] == "P-AGENCYMONTH1"
+
+    new_id = "I-NEWSUBSCR0001"
+    paypal.subscriptions[new_id].update(status="ACTIVE", billing_info={
+        "failed_payments_count": 0, "next_billing_time": zulu(paid_until)})  # Approved on PayPal.
+    client.post("/api/billing/sync", json={"subscription_id": new_id})
+    record = load(db_sessionmaker)
+    assert (record.paypal_subscription_id, record.plan, record.subscription_status) == (new_id, "agency", "active")
+
+    paypal.subscriptions[SUB]["status"] = "EXPIRED"  # The old subscription ends later: it changes nothing.
+    webhook("BILLING.SUBSCRIPTION.EXPIRED", {"id": SUB}, event_id="WH-OLD-EXPIRED")
+    assert load(db_sessionmaker).subscription_status == "active"
+
+
+def test_a_paying_workspace_has_no_deferred_start(
+    paypal: FakeSubscriptions, db_sessionmaker: async_sessionmaker[AsyncSession]
+) -> None:
+    from app.services.subscriptions import new_subscription_start
+
+    paying(db_sessionmaker)
+
+    assert new_subscription_start(load(db_sessionmaker)) is None
