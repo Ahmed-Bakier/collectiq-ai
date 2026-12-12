@@ -71,6 +71,7 @@ Handing this to an AI agent raises a second problem: **trust**. An agent that wr
 | **Invoices** | All PayPal invoices in an AG Grid table with filters, search, CSV export and "ask the agent about this invoice". |
 | **Activity Log** | Append-only audit trail of every request, tool call, proposal, decision, execution, verification, webhook and payment, with its actor (you, the agent or the system). |
 | **Workspace timezone** 🆕 | Each workspace picks its timezone (US zones first). Due dates, days overdue, the forecast and the autopilot follow it. |
+| **Plans and billing** 🆕 | A 7-day free trial (no card), then **Pro** or **Agency**, billed monthly or yearly with **PayPal Subscriptions**. The **Billing** page shows the plan, this month's usage and the plans; limits are enforced on the server. See [Plans and billing](#8-plans-and-billing-paypal-subscriptions). |
 
 ## How PayPal is used
 
@@ -87,6 +88,9 @@ PayPal is the system of record. Owlvoice stores only its own proposals, the audi
 | **Manage webhooks** 🆕 | `GET` / `POST /v1/notifications/webhooks`, `DELETE /v1/notifications/webhooks/{id}` | Payment notifications are registered when a workspace connects PayPal (reusing an existing one) and removed when it disconnects |
 | **Verify webhook signature** 🆕 | `POST /v1/notifications/verify-webhook-signature` | Every incoming webhook is verified with PayPal, using the workspace's own app, before it is trusted |
 | **Invoice payment page** 🆕 | `recipient_view_url` | Payment links and QR codes for clients |
+| **Subscriptions** 🆕 | `POST /v1/billing/subscriptions`, `GET /v1/billing/subscriptions/{id}`, `POST .../{id}/revise`, `POST .../{id}/cancel` | Owlvoice's own billing: subscribe (approved on PayPal), re-read the subscription before any change, change plan, cancel |
+| **Catalog products and plans** 🆕 | `GET` / `POST /v1/catalogs/products`, `GET` / `POST /v1/billing/plans` | The Owlvoice product and its four plans (setup script, idempotent) |
+| **Billing webhooks** 🆕 | `BILLING.SUBSCRIPTION.*`, `PAYMENT.SALE.COMPLETED` → `POST /api/webhooks/paypal` | Subscription activated, changed, cancelled, suspended or expired; payments received or failed |
 | Create draft invoice | `POST /v2/invoicing/invoices` | Sandbox seed scripts only |
 | Record payment | `POST /v2/invoicing/invoices/{id}/payments` | Sandbox seed scripts (paid history, simulated client payment) |
 
@@ -352,6 +356,38 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"   # put the result 
 
 Restart the backend and connect a client to `http://localhost:8000/mcp/` with the header `Authorization: Bearer <token>`. Step-by-step setup for Claude Desktop, Claude Code and MCP Inspector: [docs/MCP.md](docs/MCP.md).
 
+### 8. Plans and billing (PayPal Subscriptions)
+
+| | Trial | Pro | Agency |
+|---|---|---|---|
+| Price | free for 7 days, no card | $29/month or $279/year | $79/month or $759/year |
+| Team members | 2 | 2 | 5 |
+| Open invoices watched | 150 | 150 | 1,000 |
+| AI actions per month | 400 | 400 | 2,500 |
+| Activity Log export | no | no | yes |
+
+- Every new workspace starts the **trial** automatically. The default workspace is on an **internal** plan: no limits, never billed.
+- **AI actions**: one per agent run, AI rewrite, or AI-drafted autopilot message. When they run out, the agent and rewrites answer `402 plan_limit_reached` (with the reset date, the 1st of next month in UTC) and the autopilot keeps working with templates.
+- **Open invoices over the limit**: the analysis, the agent and the autopilot work with the ones due first; the app shows "Watching 150 of 210 open invoices".
+- **Read-only** when the trial ends, after a cancelled subscription's paid period, or when PayPal suspends or expires it: data, the Activity Log and Billing stay visible; the AI, the autopilot, approving and executing actions, and the payment check stop with `402 subscription_required` until the workspace subscribes. A failed renewal keeps access for 7 more days while PayPal retries.
+- Billing runs on **the server's PayPal app** (Owlvoice's own account), never on a workspace's connected app. Each subscription carries the workspace ID (`custom_id`), and the subscription is always re-read from PayPal before a workspace's plan changes.
+
+**Set it up (Sandbox):**
+
+1. Create the product and the four plans on the server's PayPal app (dry run first; reads only):
+
+   ```bash
+   cd backend
+   python scripts/setup_billing_plans.py            # shows what exists and what would be created
+   python scripts/setup_billing_plans.py --execute  # creates what is missing (asks to type "yes")
+   ```
+
+2. Copy the four printed lines (`PAYPAL_PLAN_PRO_MONTHLY=P-...` and so on; plan IDs are not secret) into `backend/.env` and, for a deployment, into the Render environment. Restart the backend. Until all four are set, the plans are shown but subscribing is off.
+3. On a deployment, add the billing events to the **server app's** webhook (the one behind `PAYPAL_WEBHOOK_ID`, URL `https://<your-host>/api/webhooks/paypal`): **Billing subscription activated, updated, cancelled, suspended, expired, payment failed**, and **Payment sale completed**. Without them, the Billing page still applies a subscription when the admin returns from PayPal, and **Refresh from PayPal** syncs it on demand.
+4. To test, open **Billing** in a workspace other than the default one, choose a plan, and approve it on PayPal with a **Sandbox personal (buyer) account** (Developer Dashboard → Testing Tools → Sandbox Accounts). Nothing is charged for real.
+
+Not included yet: US sales tax, receipts as PDF, and coupons.
+
 ### Run with Docker (production build)
 
 ```bash
@@ -368,7 +404,8 @@ Open **http://localhost:8000**: the backend serves the built React app, the API 
 | `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` | none | PayPal Sandbox REST app credentials |
 | `PAYPAL_SANDBOX_INVOICER_EMAIL` | none | Sandbox business email used by seed scripts |
 | `PAYPAL_WEBHOOK_ID` | none | Webhook ID for the default workspace on the server's PayPal app (empty = `/api/webhooks/paypal` disabled) |
-| `PUBLIC_BASE_URL` | none | Public https address of the app; workspaces' payment notifications are registered at `{PUBLIC_BASE_URL}/api/webhooks/paypal/{key}` (empty or http = not registered) |
+| `PUBLIC_BASE_URL` | none | Public https address of the app; workspaces' payment notifications are registered at `{PUBLIC_BASE_URL}/api/webhooks/paypal/{key}` (empty or http = not registered). PayPal also returns subscribers to `{PUBLIC_BASE_URL}/billing` (falls back to `FRONTEND_ORIGIN`) |
+| `PAYPAL_PLAN_PRO_MONTHLY` / `PAYPAL_PLAN_PRO_YEARLY` / `PAYPAL_PLAN_AGENCY_MONTHLY` / `PAYPAL_PLAN_AGENCY_YEARLY` | none | PayPal Subscriptions plan IDs on the server's PayPal app, printed by `scripts/setup_billing_plans.py` (until all four are set, subscribing is off) |
 | `MCP_API_TOKEN` | none | Bearer token for the MCP server at `/mcp/` (empty = MCP disabled) |
 | `LLM_BASE_URL` | Gemini OpenAI-compatible URL | Any OpenAI-compatible provider |
 | `LLM_MODEL` | `gemini-3.6-flash` | Primary model |
@@ -386,7 +423,7 @@ Open **http://localhost:8000**: the backend serves the built React app, the API 
 
 ### Deploy to Render
 
-The repository includes a `Dockerfile` and a `render.yaml` blueprint. Create a **Web Service** from this repository with the **Docker** runtime, health check path `/api/health`, and set the variables above in the Render dashboard (secrets are never committed). Set `PUBLIC_BASE_URL=https://<your-service>.onrender.com` so workspaces get payment notifications automatically. For the default workspace on the server's PayPal app, point its webhook to `https://<your-service>.onrender.com/api/webhooks/paypal` and set `PAYPAL_WEBHOOK_ID`.
+The repository includes a `Dockerfile` and a `render.yaml` blueprint. Create a **Web Service** from this repository with the **Docker** runtime, health check path `/api/health`, and set the variables above in the Render dashboard (secrets are never committed). Set `PUBLIC_BASE_URL=https://<your-service>.onrender.com` so workspaces get payment notifications automatically. For the default workspace on the server's PayPal app, point its webhook to `https://<your-service>.onrender.com/api/webhooks/paypal` and set `PAYPAL_WEBHOOK_ID`. For billing, set the four `PAYPAL_PLAN_*` variables and subscribe that same webhook to the billing events (see [Plans and billing](#8-plans-and-billing-paypal-subscriptions)).
 
 ## Tests
 
@@ -396,7 +433,7 @@ source .venv/bin/activate
 python -m pytest -q
 ```
 
-**229 tests**, all offline, run on SQLite and (in CI) PostgreSQL: PayPal is replaced by stateful `httpx.MockTransport` fakes and the LLM by scripted fakes, with a temporary database per test. They cover the PayPal client and OAuth, invoice analysis, the agent loop and tool guardrails, the approval engine (hash binding, expiry, execute-once, outcome unknown, verification), edits and AI rewrites, the autopilot policy, client insights and forecast, the message safety check, prompt injection, rate limiting, production frontend serving, **webhooks** (signature rejection, duplicates, payment recording, withdrawing pending actions), **payment links** (URL validation, non-collectible invoices), the **MCP server** (bearer auth, proposals wait for approval, guardrails cannot be bypassed, no execute tool), **workspaces** (sign-in, isolation, each workspace's own PayPal app), **per-workspace webhooks** (routing by key, verification with the workspace's app, automatic registration, retry and removal), **workspace timezones**, the **payment check** (silent first run, announced once with webhooks, cancellations, safety net, schedule, on open, once a minute, failures) and the **database migrations**.
+**286 tests**, all offline, run on SQLite and (in CI) PostgreSQL: PayPal is replaced by stateful `httpx.MockTransport` fakes and the LLM by scripted fakes, with a temporary database per test. They cover the PayPal client and OAuth, invoice analysis, the agent loop and tool guardrails, the approval engine (hash binding, expiry, execute-once, outcome unknown, verification), edits and AI rewrites, the autopilot policy, client insights and forecast, the message safety check, prompt injection, rate limiting, production frontend serving, **webhooks** (signature rejection, duplicates, payment recording, withdrawing pending actions), **payment links** (URL validation, non-collectible invoices), the **MCP server** (bearer auth, proposals wait for approval, guardrails cannot be bypassed, no execute tool), **workspaces** (sign-in, isolation, each workspace's own PayPal app), **per-workspace webhooks** (routing by key, verification with the workspace's app, automatic registration, retry and removal), **workspace timezones**, the **payment check** (silent first run, announced once with webhooks, cancellations, safety net, schedule, on open, once a minute, failures), **plans and billing** (trial, read-only access, AI and open-invoice limits, monthly usage, PayPal Subscriptions: subscribe, return from PayPal, change plan, cancel, failed payments, billing webhooks, subscriptions of other workspaces refused, the idempotent plan setup script) and the **database migrations**.
 
 Frontend checks:
 
@@ -408,7 +445,7 @@ npm run build    # TypeScript + Vite production build
 
 ## API overview and Postman
 
-30 endpoints under `/api`, documented live at **[/docs](https://collectiq-ai-dlxu.onrender.com/docs)**, plus the MCP endpoint at `/mcp/`.
+34 endpoints under `/api`, documented live at **[/docs](https://collectiq-ai-dlxu.onrender.com/docs)**, plus the MCP endpoint at `/mcp/`.
 
 | Area | Endpoints |
 |---|---|
@@ -416,6 +453,7 @@ npm run build    # TypeScript + Vite production build
 | Your PayPal app 🆕 | `GET` / `PUT` / `DELETE /integrations/paypal/connection` · `POST /integrations/paypal/webhook` |
 | Workspace 🆕 | `GET` / `PUT /workspace/settings` (timezone) |
 | Payment check 🆕 | `GET` / `POST /payments/check` |
+| Billing 🆕 | `GET /billing` · `POST /billing/subscribe` · `POST /billing/sync` · `POST /billing/cancel` |
 | Invoices | `GET /invoices` · `GET /invoices/analysis` |
 | Payment links 🆕 | `GET /invoices/{id}/payment-link` |
 | AI agent | `POST /agent/runs` |
@@ -424,7 +462,7 @@ npm run build    # TypeScript + Vite production build
 | Insights | `GET /insights` |
 | Safety | `GET /safety` · `POST /safety/check-message` |
 | Audit | `GET /audit` |
-| Webhooks 🆕 | `POST /webhooks/paypal/{key}` (per workspace) · `POST /webhooks/paypal` (default workspace) |
+| Webhooks 🆕 | `POST /webhooks/paypal/{key}` (per workspace) · `POST /webhooks/paypal` (default workspace and billing events) |
 | MCP 🆕 | `/mcp/` (Streamable HTTP, `Authorization: Bearer <MCP_API_TOKEN>`) |
 
 **Postman:** import [`docs/postman/CollectIQ-AI.postman_collection.json`](docs/postman/CollectIQ-AI.postman_collection.json). The `baseUrl` variable points to the live demo. The "List pending actions" request stores the first pending action's ID and parameter hash, so "Approve" and "Execute" work in sequence.
@@ -457,8 +495,8 @@ collectiq-ai/
 │   │   ├── schemas/        # API models
 │   │   ├── services/       # analysis, insights, approvals, autopilot, audit, safety, webhooks, payment links
 │   │   └── mcp_server.py   # MCP server (read + propose tools, bearer auth)
-│   ├── scripts/            # Sandbox checks, seed and payment-simulation scripts (dry run by default)
-│   └── tests/              # 229 offline tests
+│   ├── scripts/            # Sandbox checks, seed, payment simulation and billing plan setup (dry run by default)
+│   └── tests/              # 286 offline tests
 ├── frontend/src/           # React app (pages, components, API hooks, payment notifier, QR panel)
 ├── docs/
 │   ├── architecture/       # agent, approval engine, data model, PayPal integration
@@ -485,10 +523,14 @@ collectiq-ai/
 - ✅ Payment links and QR codes from PayPal's own invoice page.
 - ✅ Owlvoice as an MCP server with the same approval gate, tested with Claude Desktop.
 
+**Shipped after the hackathon**
+
+- ✅ Workspaces with sign-in, each with its own PayPal app, webhooks and timezone, plus the payment check.
+- ✅ Plans and billing with PayPal Subscriptions: 7-day trial, Pro and Agency, limits enforced on the server.
+
 **Roadmap**
 
 - **SaaS:** multi-user workspaces with roles, PostgreSQL and per-workspace policies; each business connects its own PayPal account through PayPal's partner onboarding.
-- **Subscriptions billed with PayPal** (Subscriptions API) for Free / Pro / Agency plans.
 - Allow only the invoice's own validated PayPal link inside AI-written reminders.
 - Email and WhatsApp delivery channels with the same guardrails and approvals.
 - Working-capital view: flag upcoming cash gaps from the forecast and suggest which invoices to prioritise.

@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { BellRing, ExternalLink, KeyRound, Plug, RefreshCw } from "lucide-react";
-import { errorMessage } from "../api/client";
+import { errorMessage, needsUpgrade } from "../api/client";
+import { UpgradePrompt } from "../components/billing/UpgradePrompt";
 import {
   useConnectPayPal,
   useDisconnectPayPal,
@@ -274,7 +275,14 @@ function PaymentCheck() {
           {checkSummary(run.data)}
         </p>
       )}
-      {run.isError && <p className="mt-2 text-sm text-danger-ink">{errorMessage(run.error)}</p>}
+      {run.isError &&
+        (needsUpgrade(run.error) ? (
+          <div className="mt-2">
+            <UpgradePrompt error={run.error} compact />
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-danger-ink">{errorMessage(run.error)}</p>
+        ))}
     </div>
   );
 }

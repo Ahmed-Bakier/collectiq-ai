@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { BellRing, CircleAlert, CircleCheck, LoaderCircle, Pencil, Send, ShieldCheck, Sparkles, X } from "lucide-react";
-import { errorMessage } from "../../api/client";
+import { errorMessage, needsUpgrade } from "../../api/client";
+import { UpgradePrompt } from "../billing/UpgradePrompt";
 import {
   useAction,
   useApproveAction,
@@ -238,7 +239,8 @@ export function ActionCard({ action, onReplaced }: { action: ActionRecord; onRep
 
         {shareable && <PaymentLinkPanel invoiceId={action.invoice_id} message={action.message_to_client} />}
 
-        {mutationError && (
+        {needsUpgrade(mutationError) && <UpgradePrompt error={mutationError} compact />}
+        {mutationError && !needsUpgrade(mutationError) && (
           <p role="alert" className="flex items-start gap-2 rounded-lg bg-danger/5 p-3 text-xs text-danger">
             <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             {errorMessage(mutationError)}

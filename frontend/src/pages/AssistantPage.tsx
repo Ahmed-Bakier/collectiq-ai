@@ -1,3 +1,4 @@
+import { QueryError } from "../components/common/QueryError";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import Markdown from "react-markdown";
@@ -149,6 +150,9 @@ function UserBubble({ text }: { text: string }) {
 }
 
 function AgentMessage({ message }: { message: ChatMessage }) {
+  if (message.failure) {
+    return <QueryError error={message.failure} />;
+  }
   if (message.error || !message.run) {
     return <ErrorState message={message.error ?? "The agent returned no result."} />;
   }

@@ -64,6 +64,9 @@ export interface InvoiceAnalysisResponse {
   due_soon_window_days: number;
   summary: AnalysisSummary;
   invoices: AnalyzedInvoice[];
+  // The plan's limit on open invoices Owlvoice watches (null: no limit) and how many were left out.
+  open_invoice_limit: number | null;
+  unwatched_open_invoices: number;
 }
 
 export interface PayPalStatus {
@@ -359,4 +362,53 @@ export interface PaymentLinkResponse {
   currency_code: string | null;
   pay_url: string;
   qr_svg_data_uri: string;
+}
+
+// ---------- Billing ----------
+
+export type PlanId = "trial" | "pro" | "agency" | "internal";
+export type BillingInterval = "monthly" | "yearly";
+export type BillingStatus = "internal" | "trialing" | "active" | "past_due" | "cancelling" | "read_only";
+
+export interface PlanLimits {
+  // null means no limit.
+  max_members: number | null;
+  max_open_invoices: number | null;
+  ai_actions_per_month: number | null;
+  activity_export: boolean;
+}
+
+export interface PlanOffer {
+  id: "pro" | "agency";
+  name: string;
+  price_monthly_usd: number;
+  price_yearly_usd: number;
+  limits: PlanLimits;
+}
+
+export interface BillingInfo {
+  plan: PlanId;
+  plan_name: string;
+  status: BillingStatus;
+  has_access: boolean;
+  trial_days: number;
+  trial_ends_at: string | null;
+  trial_days_left: number | null;
+  subscription_status: string | null;
+  billing_interval: BillingInterval | null;
+  current_period_end: string | null;
+  // False until the PayPal plans are set up on the server.
+  can_subscribe: boolean;
+  limits: PlanLimits;
+  usage: {
+    ai_actions_used: number;
+    ai_actions_limit: number | null;
+    ai_actions_reset_on: string;
+  };
+  plans: PlanOffer[];
+}
+
+export interface SubscribeRequest {
+  plan: "pro" | "agency";
+  interval: BillingInterval;
 }

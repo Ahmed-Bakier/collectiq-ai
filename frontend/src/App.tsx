@@ -7,6 +7,7 @@ import { ActivityPage } from "./pages/ActivityPage";
 import { ApprovalsPage } from "./pages/ApprovalsPage";
 import { AssistantPage } from "./pages/AssistantPage";
 import { AutopilotPage } from "./pages/AutopilotPage";
+import { BillingPage } from "./pages/BillingPage";
 import { ClientsPage } from "./pages/ClientsPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { IntegrationsPage } from "./pages/IntegrationsPage";
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="activity" element={<ActivityPage />} />
           <Route path="safety" element={<SafetyPage />} />
           <Route path="integrations" element={<IntegrationsPage />} />
+          <Route path="billing" element={<BillingPage />} />
           <Route path="*" element={<PlaceholderPage title="Page not found" description="This page does not exist." />} />
         </Route>
       </Routes>
