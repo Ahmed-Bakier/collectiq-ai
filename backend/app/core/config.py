@@ -52,6 +52,13 @@ class Settings(BaseSettings):
     # Empty or not https (local development) = payment notifications are not registered.
     public_base_url: str = ""
 
+    # Owlvoice's own billing: PayPal Subscriptions plan IDs on the PayPal app above
+    # (created by scripts/setup_billing_plans.py). Empty = subscribing is not available.
+    paypal_plan_pro_monthly: str = ""
+    paypal_plan_pro_yearly: str = ""
+    paypal_plan_agency_monthly: str = ""
+    paypal_plan_agency_yearly: str = ""
+
     # Bearer token required by the MCP server at /mcp/ (empty = MCP server disabled).
     mcp_api_token: SecretStr = SecretStr("")
 

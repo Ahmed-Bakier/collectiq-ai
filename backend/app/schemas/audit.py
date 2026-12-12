@@ -41,6 +41,12 @@ class AuditEventType(StrEnum):
     WORKSPACE_SETTINGS_CHANGED = "workspace_settings_changed"
     INVOICE_CANCELLED = "invoice_cancelled"
     PAYMENT_CHECK_FAILED = "payment_check_failed"
+    SUBSCRIPTION_ACTIVATED = "subscription_activated"
+    SUBSCRIPTION_CHANGED = "subscription_changed"
+    SUBSCRIPTION_CANCELLED = "subscription_cancelled"
+    SUBSCRIPTION_PAYMENT_FAILED = "subscription_payment_failed"
+    SUBSCRIPTION_PAYMENT_RECEIVED = "subscription_payment_received"
+    SUBSCRIPTION_ENDED = "subscription_ended"
 
 
 class AuditEventResponse(BaseModel):

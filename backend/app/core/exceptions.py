@@ -85,3 +85,8 @@ class SubscriptionRequiredError(PaymentRequiredError):
 
 class PlanLimitReachedError(PaymentRequiredError):
     code = "plan_limit_reached"
+
+
+class BillingNotConfiguredError(AppError):
+    status_code = 503
+    code = "billing_not_configured"
