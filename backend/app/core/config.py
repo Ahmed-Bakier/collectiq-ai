@@ -95,6 +95,11 @@ class Settings(BaseSettings):
     # Max AI requests (assistant, autopilot, AI rewrite) per client IP per hour; 0 = unlimited.
     ai_rate_limit_per_hour: int = 0
 
+    # Public website (getowlvoice.com): the only other origin allowed to call the waitlist endpoint.
+    landing_origin: str = ""
+    # Waitlist signups per visitor IP per hour; 0 = unlimited.
+    waitlist_rate_limit_per_hour: int = 10
+
     # Built frontend (Vite dist) served by the backend in production; unset in development.
     frontend_dist_dir: str | None = None
 

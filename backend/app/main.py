@@ -11,8 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import register_exception_handlers
 from app.api.frontend import mount_frontend
+from app.api.landing_cors import LandingCORSMiddleware
 from app.api.rate_limit import ai_rate_limit_middleware
-from app.api.workspace import get_workspace_id
 from app.api.routes import (
     actions,
     agent,
@@ -23,12 +23,14 @@ from app.api.routes import (
     insights,
     integrations,
     invoices,
-    payment_links,
     payment_check,
+    payment_links,
     safety,
+    waitlist,
     webhooks,
     workspace_settings,
 )
+from app.api.workspace import get_workspace_id
 from app.core.config import get_settings
 from app.db.session import init_db
 from app.mcp_server import BearerTokenAuth, build_mcp_server
@@ -71,11 +73,13 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.middleware("http")(ai_rate_limit_middleware)
+    # The public website may call the waitlist endpoint only (added last = runs first).
+    app.add_middleware(LandingCORSMiddleware, origin=settings.landing_origin)
 
     register_exception_handlers(app)
 
-    # Public: health checks and PayPal webhooks (verified by PayPal's signature instead).
-    for router in (health.router, webhooks.router):
+    # Public: health checks, PayPal webhooks (verified by PayPal's signature instead) and the waitlist.
+    for router in (health.router, webhooks.router, waitlist.router):
         app.include_router(router, prefix="/api")
 
     # Everything else needs a signed-in user in a workspace.
