@@ -1,9 +1,9 @@
 import { OrganizationSwitcher, UserButton } from "@clerk/react";
-import { signInEnabled } from "./clerk";
+import { clerkActive } from "./clerk";
 
-/** Workspace switcher and account menu (shown only when sign-in is on). */
+/** Workspace switcher and account menu (shown only when signed in with Clerk, not in the demo). */
 export function AccountControls() {
-  if (!signInEnabled) {
+  if (!clerkActive) {
     return null;
   }
   return (

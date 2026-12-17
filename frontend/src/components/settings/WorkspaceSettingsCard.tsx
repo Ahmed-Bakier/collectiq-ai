@@ -3,6 +3,7 @@ import { Globe2 } from "lucide-react";
 import { errorMessage } from "../../api/client";
 import { useUpdateWorkspaceSettings, useWorkspaceSettings } from "../../api/hooks";
 import type { WorkspaceSettings } from "../../api/types";
+import { demoMode } from "../../auth/demo";
 import { Card, ErrorState, LoadingState } from "../common/ui";
 
 const PRIMARY_BUTTON =
@@ -106,7 +107,11 @@ function TimezoneForm({
         <p className="text-xs font-medium uppercase tracking-wide text-muted">Timezone</p>
         <p className="mt-1 font-medium text-ink">{settings.timezone}</p>
         <p className="mt-1 text-muted">Now: {nowIn(settings.timezone)}</p>
-        <p className="mt-3 text-muted">Only workspace admins can change the timezone.</p>
+        <p className="mt-3 text-muted">
+          {demoMode
+            ? "The demo's timezone is shared by every visitor, so it can't be changed here."
+            : "Only workspace admins can change the timezone."}
+        </p>
       </div>
     );
   }

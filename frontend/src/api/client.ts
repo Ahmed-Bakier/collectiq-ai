@@ -2,7 +2,8 @@
 // never directly to PayPal or the AI provider.
 
 import { getToken } from "@clerk/react";
-import { signInEnabled } from "../auth/clerk";
+import { clerkActive } from "../auth/clerk";
+import { demoMode, demoToken, endDemo } from "../auth/demo";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -31,9 +32,12 @@ interface ErrorBody {
   error?: { code?: string; message?: string; paypal_debug_id?: string | null; details?: Record<string, unknown> };
 }
 
-/** The signed-in user's session token for the active workspace (null when sign-in is off). */
+/** The demo token, or the signed-in user's session token for the active workspace (null when sign-in is off). */
 async function sessionToken(): Promise<string | null> {
-  if (!signInEnabled) {
+  if (demoToken) {
+    return demoToken;
+  }
+  if (!clerkActive) {
     return null;
   }
   try {
@@ -66,6 +70,9 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
       body = (await response.json()) as ErrorBody;
     } catch {
       // Non-JSON error body: fall back to a generic message.
+    }
+    if (demoMode && response.status === 401 && body.error?.code === "demo_expired") {
+      endDemo("expired"); // The link ran out: show the "expired" screen instead of failing page by page.
     }
     throw new ApiError(
       response.status,

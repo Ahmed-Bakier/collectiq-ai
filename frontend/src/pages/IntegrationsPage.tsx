@@ -14,6 +14,7 @@ import {
 import type { PaymentCheckRun, PaymentNotificationStatus, PayPalConnection, PayPalStatus } from "../api/types";
 import { Card, ConnectionBadge, ErrorState, LoadingState, PageHeader } from "../components/common/ui";
 import { WorkspaceSettingsCard } from "../components/settings/WorkspaceSettingsCard";
+import { demoMode } from "../auth/demo";
 import { formatDateTime } from "../lib/format";
 
 const PRIMARY_BUTTON =
@@ -422,7 +423,13 @@ function DisconnectButton() {
 }
 
 function AdminOnlyNote() {
-  return <p className="mt-4 text-sm text-muted">Only workspace admins can change the PayPal connection.</p>;
+  return (
+    <p className="mt-4 text-sm text-muted">
+      {demoMode
+        ? "The demo uses a shared PayPal Sandbox account. In your own workspace, you connect your PayPal account here."
+        : "Only workspace admins can change the PayPal connection."}
+    </p>
+  );
 }
 
 function Field({ label, value }: { label: string; value: ReactNode }) {

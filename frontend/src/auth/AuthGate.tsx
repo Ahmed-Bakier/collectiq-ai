@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ClerkProvider, SignIn, TaskChooseOrganization, useAuth } from "@clerk/react";
+import { ArrowLeft, Clock } from "lucide-react";
 import { OwlvoiceLogo } from "../components/brand/OwlvoiceLogo";
 import { LoadingState } from "../components/common/ui";
 import { CLERK_PUBLISHABLE_KEY, signInEnabled } from "./clerk";
+import { LANDING_URL, REQUEST_DEMO_URL, demoExpired, demoMode, dismissDemoExpired } from "./demo";
 
 // Owlvoice colors and font for Clerk's sign-in, workspace and account screens.
 const CLERK_APPEARANCE = {
@@ -33,8 +35,19 @@ function newQueryClient(): QueryClient {
   });
 }
 
-/** Wraps the app: sign-in, workspace selection, and a data cache per workspace. */
+/** Wraps the app: sign-in (or the instant demo), workspace selection, and a data cache per workspace. */
 export function AuthGate({ children }: { children: ReactNode }) {
+  if (demoMode) {
+    // A demo visitor: no Clerk at all; the server puts the demo token in the demo workspace.
+    return <WorkspaceScope>{children}</WorkspaceScope>;
+  }
+  if (demoExpired) {
+    return (
+      <CenteredScreen>
+        <DemoExpired />
+      </CenteredScreen>
+    );
+  }
   if (!signInEnabled) {
     return <WorkspaceScope>{children}</WorkspaceScope>;
   }
@@ -87,6 +100,51 @@ function CenteredScreen({ children }: { children: ReactNode }) {
       <OwlvoiceLogo size="lg" />
       <p className="-mt-3 text-sm text-muted">Your invoices, watched. Your clients, asked kindly.</p>
       {children}
+      {LANDING_URL && (
+        <a
+          href={`${LANDING_URL}/`}
+          className="inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-brand-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          Back to the Owlvoice website
+        </a>
+      )}
     </div>
+  );
+}
+
+function DemoExpired() {
+  return (
+    <section
+      aria-labelledby="demo-expired-title"
+      className="w-full max-w-md rounded-2xl border border-line bg-card p-6 text-center shadow-[0_1px_2px_rgba(18,18,18,0.04)]"
+    >
+      <span className="mx-auto flex size-10 items-center justify-center rounded-full bg-brand-soft text-brand-ink">
+        <Clock className="size-5" aria-hidden />
+      </span>
+      <h1 id="demo-expired-title" className="mt-4 text-lg font-semibold text-ink">
+        Your demo link has expired
+      </h1>
+      <p className="mt-2 text-sm text-muted">
+        Demo links work for a couple of hours. Getting a new one takes a few seconds, with no sign-up.
+      </p>
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        {REQUEST_DEMO_URL && (
+          <a
+            href={REQUEST_DEMO_URL}
+            className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-on-brand transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2"
+          >
+            Get a new demo link
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={dismissDemoExpired}
+          className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        >
+          Sign in instead
+        </button>
+      </div>
+    </section>
   );
 }
