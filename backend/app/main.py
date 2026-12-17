@@ -74,7 +74,7 @@ def create_app() -> FastAPI:
     )
     app.middleware("http")(ai_rate_limit_middleware)
     # The public website may call the waitlist endpoint only (added last = runs first).
-    app.add_middleware(LandingCORSMiddleware, origin=settings.landing_origin)
+    app.add_middleware(LandingCORSMiddleware, origins=settings.landing_origin)
 
     register_exception_handlers(app)
 

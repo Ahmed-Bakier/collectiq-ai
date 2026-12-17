@@ -1,4 +1,4 @@
-"""CORS for the public website: getowlvoice.com may call the waitlist endpoint and nothing else.
+"""CORS for the public website: it may call the waitlist endpoint and nothing else.
 
 The app's own CORS policy (main.py) allows only the app's origin. This middleware runs
 outside it and, for the waitlist path only, answers the browser's preflight and marks
@@ -12,21 +12,27 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 WAITLIST_PATH = "/api/waitlist"
 
 
+def parse_origins(value: str) -> frozenset[str]:
+    """LANDING_ORIGIN as a set: comma-separated, without trailing slashes."""
+    return frozenset(origin.strip().rstrip("/") for origin in value.split(",") if origin.strip())
+
+
 class LandingCORSMiddleware:
-    def __init__(self, app: ASGIApp, origin: str) -> None:
+    def __init__(self, app: ASGIApp, origins: str) -> None:
         self.app = app
-        self.origin = origin.strip().rstrip("/")
+        self.origins = parse_origins(origins)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not self.origin or scope["path"].rstrip("/") != WAITLIST_PATH:
+        if scope["type"] != "http" or not self.origins or scope["path"].rstrip("/") != WAITLIST_PATH:
             await self.app(scope, receive, send)
             return
         headers = Headers(scope=scope)
-        if headers.get("origin") != self.origin:
+        origin = headers.get("origin", "")
+        if origin not in self.origins:
             await self.app(scope, receive, send)
             return
 
-        cors = {"Access-Control-Allow-Origin": self.origin, "Vary": "Origin"}
+        cors = {"Access-Control-Allow-Origin": origin, "Vary": "Origin"}
         if scope["method"] == "OPTIONS" and "access-control-request-method" in headers:
             preflight = Response(
                 status_code=204,

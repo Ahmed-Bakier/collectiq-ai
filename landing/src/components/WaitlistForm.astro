@@ -60,6 +60,10 @@ const button =
   const TIMEOUT_MS = 70_000;
   const SLOW_MS = 4_000;
 
+  // Remembered in this browser, so every form shows the visitor is already on the list.
+  const JOINED_KEY = "owlvoice-waitlist-joined";
+  const JOINED_TEXT = "You're on the list. We'll email you when Owlvoice opens.";
+
   type Tone = "info" | "error" | "success";
   const TONES: Record<Tone, string> = { info: "text-muted", error: "text-danger-ink", success: "text-success-ink" };
 
@@ -75,7 +79,35 @@ const button =
     return "Something went wrong on our side. Please try again in a minute.";
   }
 
-  document.querySelectorAll<HTMLElement>("[data-waitlist]").forEach((root) => {
+  function rememberJoined(): void {
+    try {
+      localStorage.setItem(JOINED_KEY, "1");
+    } catch {
+      // Storage can be blocked (private mode); the current page still updates.
+    }
+  }
+
+  function alreadyJoined(): boolean {
+    try {
+      return localStorage.getItem(JOINED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function showJoined(root: HTMLElement): void {
+    const form = root.querySelector<HTMLFormElement>("[data-waitlist-form]");
+    const status = root.querySelector<HTMLElement>("[data-waitlist-status]");
+    if (!form || !status) return;
+    form.hidden = true;
+    root.querySelector("[data-waitlist-note]")?.setAttribute("hidden", "");
+    show(status, JOINED_TEXT, "success");
+  }
+
+  const roots = Array.from(document.querySelectorAll<HTMLElement>("[data-waitlist]"));
+  if (alreadyJoined()) roots.forEach(showJoined);
+
+  roots.forEach((root) => {
     const form = root.querySelector<HTMLFormElement>("[data-waitlist-form]");
     const status = root.querySelector<HTMLElement>("[data-waitlist-status]");
     if (!form || !status) return;
@@ -107,9 +139,8 @@ const button =
           signal: controller.signal,
         });
         if (response.ok) {
-          form.hidden = true;
-          root.querySelector("[data-waitlist-note]")?.setAttribute("hidden", "");
-          show(status, "You're on the list. We'll email you when Owlvoice opens.", "success");
+          rememberJoined();
+          roots.forEach(showJoined);
           return;
         }
         show(status, errorText(response.status), "error");

@@ -126,6 +126,17 @@ def test_website_may_not_call_anything_else(landing_client: TestClient) -> None:
     assert "access-control-allow-origin" not in response.headers
 
 
+def test_several_website_origins(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(get_settings(), "landing_origin", "https://owlvoice-landing.onrender.com, https://getowlvoice.com/")
+    site = create_app()
+    site.dependency_overrides = app.dependency_overrides
+    client = TestClient(site)
+
+    for origin in ("https://owlvoice-landing.onrender.com", "https://getowlvoice.com"):
+        check = preflight(client, "/api/waitlist", origin)
+        assert (check.status_code, check.headers["access-control-allow-origin"]) == (204, origin)
+
+
 def test_other_origins_get_no_access(landing_client: TestClient) -> None:
     check = preflight(landing_client, "/api/waitlist", "https://evil.example")
     response = landing_client.post(

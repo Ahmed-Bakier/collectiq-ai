@@ -95,7 +95,8 @@ class Settings(BaseSettings):
     # Max AI requests (assistant, autopilot, AI rewrite) per client IP per hour; 0 = unlimited.
     ai_rate_limit_per_hour: int = 0
 
-    # Public website (getowlvoice.com): the only other origin allowed to call the waitlist endpoint.
+    # Public website: the only other origins allowed to call the waitlist endpoint.
+    # Comma-separated, e.g. "https://getowlvoice.com,https://www.getowlvoice.com".
     landing_origin: str = ""
     # Waitlist signups per visitor IP per hour; 0 = unlimited.
     waitlist_rate_limit_per_hour: int = 10
