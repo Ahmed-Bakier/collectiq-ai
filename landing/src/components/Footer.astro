@@ -1,0 +1,52 @@
+---
+import { CONTACT_EMAIL, DEMO_URL, GITHUB_URL, NAV_LINKS } from "../data/site";
+import Logo from "./Logo.astro";
+import WaitlistForm from "./WaitlistForm.astro";
+
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t border-line bg-surface">
+  <div class="mx-auto grid max-w-6xl gap-10 px-5 py-14 md:grid-cols-[2fr_1fr_1fr]">
+    <div>
+      <Logo />
+      <p class="mt-4 max-w-xs text-sm text-muted">
+        AI collections for freelancers and small agencies who get paid through PayPal.
+      </p>
+      <a href={`mailto:${CONTACT_EMAIL}`} class="focus-ring mt-4 inline-block rounded text-sm font-semibold hover:underline"
+        >{CONTACT_EMAIL}</a
+      >
+      <div class="mt-6 max-w-sm">
+        <h2 class="mb-2 text-sm font-semibold">Get launch news</h2>
+        <WaitlistForm source="footer" size="compact" buttonTone="ink" />
+      </div>
+    </div>
+    <nav aria-label="Explore">
+      <h2 class="text-sm font-semibold">Explore</h2>
+      <ul class="mt-4 space-y-2.5 text-sm text-muted">
+        {
+          NAV_LINKS.map((link) => (
+            <li>
+              <a href={link.href} class="hover:text-ink">
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <nav aria-label="Resources">
+      <h2 class="text-sm font-semibold">Resources</h2>
+      <ul class="mt-4 space-y-2.5 text-sm text-muted">
+        <li><a href={DEMO_URL} class="hover:text-ink">Live demo</a></li>
+        <li><a href={GITHUB_URL} class="hover:text-ink">Source code</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="border-t border-line">
+    <div class="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-6 text-xs text-muted sm:flex-row sm:justify-between">
+      <p>© {year} Owlvoice</p>
+      <p>PayPal is a trademark of PayPal, Inc. Owlvoice is not affiliated with PayPal.</p>
+    </div>
+  </div>
+</footer>

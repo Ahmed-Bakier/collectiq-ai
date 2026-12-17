@@ -1,0 +1,55 @@
+---
+import { GITHUB_URL } from "../data/site";
+import Icon from "./Icon.astro";
+
+const principles = [
+  {
+    icon: "UserCheck",
+    title: "You approve every message",
+    body: "The AI drafts; you decide. Change one word and it needs a new approval.",
+  },
+  {
+    icon: "SearchCheck",
+    title: "Checked in PayPal, every time",
+    body: "Before sending, Owlvoice reads the invoice again in PayPal. After, it confirms the result.",
+  },
+  {
+    icon: "History",
+    title: "A record of everything",
+    body: "Who proposed, who approved, what PayPal confirmed: all in an activity log that cannot be edited.",
+  },
+];
+---
+
+<section class="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+  <div class="rounded-[2rem] bg-inverse px-6 py-14 text-white sm:px-12">
+    <div class="mx-auto max-w-2xl text-center">
+      <p class="text-sm font-semibold text-brand">The one rule</p>
+      <h2 class="mt-3 text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+        AI proposes. You decide. PayPal executes.
+      </h2>
+      <p class="mt-4 text-white/70">
+        Owlvoice is built so the AI can never move money or message a client on its own.
+      </p>
+    </div>
+    <div class="mt-12 grid gap-6 md:grid-cols-3">
+      {
+        principles.map((item) => (
+          <div class="rounded-3xl bg-white/[0.06] p-6 ring-1 ring-white/10">
+            <span class="grid size-10 place-items-center rounded-full bg-brand text-on-brand">
+              <Icon name={item.icon as never} class="size-5" />
+            </span>
+            <h3 class="mt-5 font-semibold">{item.title}</h3>
+            <p class="mt-2 text-sm text-white/70">{item.body}</p>
+          </div>
+        ))
+      }
+    </div>
+    <p class="mt-10 text-center text-sm text-white/70">
+      Owlvoice is open source.{" "}
+      <a href={GITHUB_URL} class="focus-ring rounded font-semibold text-white underline underline-offset-4 hover:text-brand"
+        >Read the code on GitHub</a
+      >.
+    </p>
+  </div>
+</section>

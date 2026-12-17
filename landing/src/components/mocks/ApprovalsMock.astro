@@ -1,0 +1,26 @@
+---
+const rows = [
+  { client: "Acme Studio", detail: "$1,200 · 12 days late", tone: "Friendly", toneClass: "bg-success-soft text-success-ink" },
+  { client: "Harbor & Pine", detail: "$2,430 · 23 days late", tone: "Firm", toneClass: "bg-warning-soft text-warning-ink" },
+  { client: "Blue Harbor Cafe", detail: "$650 · 41 days late", tone: "Final notice", toneClass: "bg-danger-soft text-danger-ink" },
+];
+---
+
+<div aria-hidden="true" class="space-y-2.5 text-left">
+  {
+    rows.map((row, index) => (
+      <div class="flex items-center gap-3 rounded-2xl border border-line bg-card p-3.5">
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-semibold">{row.client}</p>
+          <p class="text-xs text-muted">{row.detail}</p>
+        </div>
+        <span class={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${row.toneClass}`}>{row.tone}</span>
+        <span
+          class={`rounded-full px-3 py-1 text-xs font-semibold ${index === 0 ? "bg-brand text-on-brand" : "border border-line"}`}
+        >
+          {index === 0 ? "Approve" : "Review"}
+        </span>
+      </div>
+    ))
+  }
+</div>

@@ -1,4 +1,4 @@
-# Continuous integration: backend tests, frontend lint and production build.
+# Continuous integration: backend tests, frontend lint and production build, landing site build.
 name: CI
 
 on:
@@ -90,5 +90,23 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Build
+        run: npm run build
+
+  landing:
+    name: Landing site build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: landing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: landing/package-lock.json
+      - name: Install dependencies
+        run: npm ci
       - name: Build
         run: npm run build

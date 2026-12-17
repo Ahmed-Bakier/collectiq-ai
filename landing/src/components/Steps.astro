@@ -1,0 +1,47 @@
+---
+import Icon from "./Icon.astro";
+
+const steps = [
+  {
+    icon: "Plug",
+    title: "Connect PayPal",
+    body: "Paste your PayPal app keys once. Owlvoice reads your invoices and turns on payment notifications by itself.",
+  },
+  {
+    icon: "ListChecks",
+    title: "Review what Owlvoice proposes",
+    body: "See who needs a reminder and why. Edit the message or approve it in one click.",
+  },
+  {
+    icon: "BadgeDollarSign",
+    title: "Get paid, with proof",
+    body: "PayPal sends the reminder. Owlvoice tells you when the money lands and keeps a record of every step.",
+  },
+];
+---
+
+<section id="how-it-works" class="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+  <div class="mx-auto max-w-2xl text-center">
+    <h2 class="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Up and running in ten minutes</h2>
+    <p class="mt-4 text-muted">No import, no new invoicing tool. Owlvoice works with the PayPal invoices you already send.</p>
+  </div>
+  <ol class="mt-14 grid gap-6 md:grid-cols-3">
+    {
+      steps.map((step, index) => (
+        <li class="relative rounded-[1.75rem] border border-line bg-card p-7">
+          <div class="flex items-center justify-between">
+            <span class="grid size-11 place-items-center rounded-full bg-brand-soft text-brand-ink">
+              <Icon name={step.icon as never} class="size-5" />
+            </span>
+            <span class="text-5xl font-bold text-line" aria-hidden="true">{index + 1}</span>
+          </div>
+          <h3 class="mt-6 text-lg font-semibold">
+            <span class="sr-only">Step {index + 1}: </span>
+            {step.title}
+          </h3>
+          <p class="mt-2 text-sm text-muted">{step.body}</p>
+        </li>
+      ))
+    }
+  </ol>
+</section>

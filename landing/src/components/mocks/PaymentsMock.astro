@@ -1,0 +1,28 @@
+---
+import Icon from "../Icon.astro";
+
+---
+
+<div aria-hidden="true" class="grid gap-3 text-left sm:grid-cols-[1fr_auto]">
+  <div class="space-y-2.5">
+    <div class="rounded-2xl bg-inverse p-4 text-white">
+      <p class="flex items-center gap-2 text-xs font-semibold text-white/70">
+        <Icon name="BellRing" class="size-3.5" /> Payment received · just now
+      </p>
+      <p class="mt-2 text-sm">Lumen Analytics paid invoice 0418: <strong>$2,350.00</strong></p>
+    </div>
+    <div class="rounded-2xl border border-line bg-card p-4">
+      <p class="flex items-center gap-2 text-xs font-semibold text-muted">
+        <Icon name="RefreshCw" class="size-3.5" /> Payment check · every 15 minutes
+      </p>
+      <p class="mt-2 text-sm">Also finds payments on invoices made on PayPal.com.</p>
+    </div>
+  </div>
+  <div class="rounded-2xl border border-line bg-card p-4 text-center">
+    <span class="mx-auto grid size-24 place-items-center rounded-xl bg-subtle text-ink">
+      <Icon name="QrCode" class="size-16" />
+    </span>
+    <p class="mt-2 text-xs font-semibold">Pay with PayPal</p>
+    <p class="text-[11px] text-muted">Link and QR code</p>
+  </div>
+</div>

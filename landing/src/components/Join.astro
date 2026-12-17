@@ -1,0 +1,32 @@
+---
+import { DEMO_URL } from "../data/site";
+import Icon from "./Icon.astro";
+import WaitlistForm from "./WaitlistForm.astro";
+---
+
+<section id="join" class="mx-auto max-w-6xl px-5 pb-20 sm:pb-28">
+  <div
+    class="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-brand via-[#ff8a62] to-brand-soft px-6 py-14 sm:px-12"
+  >
+    <div class="bg-grid absolute inset-0 opacity-60"></div>
+    <div class="relative grid items-center gap-10 lg:grid-cols-2">
+      <div>
+        <h2 class="text-3xl font-bold tracking-tight text-on-brand text-balance sm:text-4xl">
+          Stop chasing. Start getting paid.
+        </h2>
+        <p class="mt-4 max-w-md text-on-brand/80">
+          Owlvoice is getting ready for live PayPal accounts. Join the waitlist and we will tell you when it opens.
+        </p>
+      </div>
+      <div class="rounded-3xl bg-card p-6 shadow-lg">
+        <WaitlistForm source="cta" buttonTone="ink" />
+        <a
+          href={DEMO_URL}
+          class="focus-ring mt-5 inline-flex items-center gap-1.5 rounded-full text-sm font-semibold text-brand-ink hover:underline"
+        >
+          Or try the live demo now <Icon name="ArrowRight" class="size-4" />
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

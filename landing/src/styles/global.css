@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+/*
+ * Owlvoice design tokens, shared with the app (frontend/src/index.css).
+ * - Orange (brand) is a fill. Text on orange uses on-brand (dark ink), never white.
+ * - Orange text on light surfaces uses brand-ink.
+ * - Violet (ai) marks AI work only.
+ */
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-brand: #ff754a;
+  --color-brand-hover: #e8572c;
+  --color-brand-soft: #ffe4da;
+  --color-brand-ink: #b03f1c;
+  --color-on-brand: #121212;
+
+  --color-ink: #121212;
+  --color-muted: #5f5f5f;
+  --color-inverse: #121212;
+  --color-surface: #f6f3f1;
+  --color-card: #fdfdfd;
+  --color-subtle: #f3f3f3;
+  --color-line: #e7e2df;
+  --color-focus: #b03f1c;
+
+  --color-success: #1e7f34;
+  --color-success-soft: #c9f5c0;
+  --color-success-ink: #0f4d1c;
+  --color-warning-soft: #fdf1a1;
+  --color-warning-ink: #3f3200;
+  --color-danger-soft: #ffe0e0;
+  --color-danger-ink: #a3201b;
+
+  --color-ai: #8a78cc;
+  --color-ai-soft: #ece8ff;
+  --color-ai-ink: #5b47a8;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+
+/* Anchored sections stop below the sticky navigation. */
+section[id] {
+  scroll-margin-top: 5rem;
+}
+
+/* A faint grid behind the hero, like graph paper. */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(18 18 18 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(18 18 18 / 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Hatched bars in the forecast preview. */
+.bg-hatch {
+  background-image: repeating-linear-gradient(135deg, rgb(18 18 18 / 0.08) 0 2px, transparent 2px 7px);
+}
+
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.focus-ring {
+  outline: none;
+}
+.focus-ring:focus-visible {
+  box-shadow: 0 0 0 3px var(--color-card), 0 0 0 5px var(--color-focus);
+}
