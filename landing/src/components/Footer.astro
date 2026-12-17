@@ -1,6 +1,7 @@
 ---
 import { CONTACT_EMAIL, DEMO_URL, GITHUB_URL, NAV_LINKS } from "../data/site";
 import Logo from "./Logo.astro";
+import WaitlistForm from "./WaitlistForm.astro";
 
 const year = new Date().getFullYear();
 ---
@@ -15,6 +16,10 @@ const year = new Date().getFullYear();
       <a href={`mailto:${CONTACT_EMAIL}`} class="focus-ring mt-4 inline-block rounded text-sm font-semibold hover:underline"
         >{CONTACT_EMAIL}</a
       >
+      <div class="mt-6 max-w-sm">
+        <h2 class="mb-2 text-sm font-semibold">Get launch news</h2>
+        <WaitlistForm source="footer" size="compact" buttonTone="ink" />
+      </div>
     </div>
     <nav aria-label="Explore">
       <h2 class="text-sm font-semibold">Explore</h2>
@@ -35,7 +40,6 @@ const year = new Date().getFullYear();
       <ul class="mt-4 space-y-2.5 text-sm text-muted">
         <li><a href={DEMO_URL} class="hover:text-ink">Live demo</a></li>
         <li><a href={GITHUB_URL} class="hover:text-ink">Source code</a></li>
-        <li><a href="#join" class="hover:text-ink">Join the waitlist</a></li>
       </ul>
     </nav>
   </div>

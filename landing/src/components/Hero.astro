@@ -1,7 +1,8 @@
 ---
-import { DEMO_URL, TRIAL_DAYS } from "../data/site";
+import { DEMO_URL } from "../data/site";
 import Icon from "./Icon.astro";
 import HeroPreview from "./mocks/HeroPreview.astro";
+import WaitlistForm from "./WaitlistForm.astro";
 ---
 
 <section class="relative overflow-hidden">
@@ -22,21 +23,15 @@ import HeroPreview from "./mocks/HeroPreview.astro";
       Owlvoice watches every PayPal invoice, drafts the right reminder for each client, and waits for your one-click
       approval. Nothing reaches a client without you.
     </p>
-    <div class="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-      <a
-        href="#join"
-        class="focus-ring inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-on-brand shadow-sm hover:bg-brand-hover"
-      >
-        Join the waitlist <Icon name="ArrowRight" class="size-4" />
-      </a>
-      <a
-        href={DEMO_URL}
-        class="focus-ring inline-flex items-center gap-2 rounded-full border border-line bg-card px-6 py-3 text-sm font-semibold hover:bg-subtle"
-      >
-        Try the live demo <Icon name="ExternalLink" class="size-4" />
-      </a>
+    <div class="mx-auto mt-8 max-w-lg text-left">
+      <WaitlistForm source="hero" />
     </div>
-    <p class="mt-4 text-xs text-muted">{TRIAL_DAYS}-day free trial at launch · No card needed · Cancel anytime</p>
+    <a
+      href={DEMO_URL}
+      class="focus-ring mt-5 inline-flex items-center gap-2 rounded-full border border-line bg-card px-5 py-2.5 text-sm font-semibold hover:bg-subtle"
+    >
+      Try the live demo <Icon name="ExternalLink" class="size-4" />
+    </a>
 
     <div class="mt-14 rounded-[2rem] border border-line bg-surface/70 p-3 shadow-[0_30px_80px_-40px_rgba(176,63,28,0.35)] sm:p-4">
       <HeroPreview />
