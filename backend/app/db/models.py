@@ -200,6 +200,17 @@ class UsageCounterRecord(WorkspaceScoped, Base):
     ai_actions: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class WaitlistSignupRecord(Base):
+    """Someone who asked to hear when Owlvoice opens (from the public website). Not workspace-scoped."""
+
+    __tablename__ = "waitlist_signups"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(254), unique=True)  # Lowercased.
+    source: Mapped[str] = mapped_column(String(16))  # Where on the page: hero, pricing, cta, footer.
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+
+
 class WebhookEventRecord(Base):
     """PayPal webhook events already processed (idempotency: each event is handled once).
 

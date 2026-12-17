@@ -389,6 +389,18 @@ Restart the backend and connect a client to `http://localhost:8000/mcp/` with th
 
 Not included yet: US sales tax, receipts as PDF, and coupons.
 
+### 9. Public website (optional)
+
+The landing page for **getowlvoice.com** lives in `landing/`: an Astro static site (Node 22.23+), separate from the app. Its waitlist forms post to `POST /api/waitlist`; set `LANDING_ORIGIN` on the backend so the site's address may call it.
+
+```bash
+cd landing
+npm ci
+npm run dev       # http://localhost:4321
+```
+
+To send real signups to your local backend: `LANDING_ORIGIN=http://localhost:4321` in `backend/.env` (restart the backend), and run the site with `PUBLIC_API_URL=http://localhost:8000 npm run dev`. List the signups with `python scripts/export_waitlist.py` in `backend/`. More in [landing/README.md](landing/README.md).
+
 ### Run with Docker (production build)
 
 ```bash
@@ -417,6 +429,8 @@ Open **http://localhost:8000**: the backend serves the built React app, the API 
 | `AUTOPILOT_INTERVAL_MINUTES` | `0` | Background autopilot schedule (0 = manual "Run now" only) |
 | `PAYMENT_CHECK_INTERVAL_MINUTES` | `15` | How often every workspace's invoices are compared with PayPal to find payments without a webhook (0 = only "Check now") |
 | `AI_RATE_LIMIT_PER_HOUR` | `0` | AI requests per visitor per hour (0 = unlimited) |
+| `LANDING_ORIGIN` | none | Public website addresses allowed to call `POST /api/waitlist` (comma-separated, e.g. `https://getowlvoice.com`); no other endpoint is opened to them |
+| `WAITLIST_RATE_LIMIT_PER_HOUR` | `10` | Waitlist signups per visitor per hour (0 = unlimited) |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | Allowed CORS origin |
 | `FRONTEND_DIST_DIR` | none | Built frontend served by the backend (set in Docker) |
 | `DATABASE_URL` | `sqlite:///./collectiq.db` | SQLite locally; PostgreSQL in production (`postgresql://user:pass@host:5432/db`) |
@@ -426,6 +440,8 @@ Open **http://localhost:8000**: the backend serves the built React app, the API 
 
 The repository includes a `Dockerfile` and a `render.yaml` blueprint. Create a **Web Service** from this repository with the **Docker** runtime, health check path `/api/health`, and set the variables above in the Render dashboard (secrets are never committed). Set `PUBLIC_BASE_URL=https://<your-service>.onrender.com` so workspaces get payment notifications automatically. For the default workspace on the server's PayPal app, point its webhook to `https://<your-service>.onrender.com/api/webhooks/paypal` and set `PAYPAL_WEBHOOK_ID`. For billing, set the four `PAYPAL_PLAN_*` variables and subscribe that same webhook to the billing events (see [Plans and billing](#8-plans-and-billing-paypal-subscriptions)).
 
+**Public website.** Create a **Static Site** from the same repository: root directory `landing`, build command `npm ci && npm run build`, publish directory `dist`, environment `NODE_VERSION=22` and `PUBLIC_API_URL=https://<your-service>.onrender.com` (the `owlvoice-landing` service in `render.yaml` has the same settings plus security headers). Then add the site's address to the web service's `LANDING_ORIGIN`, for example `https://owlvoice-landing.onrender.com,https://getowlvoice.com`, and connect the custom domain under the static site's **Settings → Custom Domains**.
+
 ## Tests
 
 ```bash
@@ -434,7 +450,7 @@ source .venv/bin/activate
 python -m pytest -q
 ```
 
-**291 tests**, all offline, run on SQLite and (in CI) PostgreSQL: PayPal is replaced by stateful `httpx.MockTransport` fakes and the LLM by scripted fakes, with a temporary database per test. They cover the PayPal client and OAuth, invoice analysis, the agent loop and tool guardrails, the approval engine (hash binding, expiry, execute-once, outcome unknown, verification), edits and AI rewrites, the autopilot policy, client insights and forecast, the message safety check, prompt injection, rate limiting, production frontend serving, **webhooks** (signature rejection, duplicates, payment recording, withdrawing pending actions), **payment links** (URL validation, non-collectible invoices), the **MCP server** (bearer auth, proposals wait for approval, guardrails cannot be bypassed, no execute tool), **workspaces** (sign-in, isolation, each workspace's own PayPal app), **per-workspace webhooks** (routing by key, verification with the workspace's app, automatic registration, retry and removal), **workspace timezones**, the **payment check** (silent first run, announced once with webhooks, cancellations, safety net, schedule, on open, once a minute, failures), **plans and billing** (trial, read-only access, AI and open-invoice limits, monthly usage, PayPal Subscriptions: subscribe, return from PayPal, change plan, cancel, failed payments, billing webhooks, subscriptions of other workspaces refused, the idempotent plan setup script) and the **database migrations**.
+**306 tests**, all offline, run on SQLite and (in CI) PostgreSQL: PayPal is replaced by stateful `httpx.MockTransport` fakes and the LLM by scripted fakes, with a temporary database per test. They cover the PayPal client and OAuth, invoice analysis, the agent loop and tool guardrails, the approval engine (hash binding, expiry, execute-once, outcome unknown, verification), edits and AI rewrites, the autopilot policy, client insights and forecast, the message safety check, prompt injection, rate limiting, production frontend serving, **webhooks** (signature rejection, duplicates, payment recording, withdrawing pending actions), **payment links** (URL validation, non-collectible invoices), the **MCP server** (bearer auth, proposals wait for approval, guardrails cannot be bypassed, no execute tool), **workspaces** (sign-in, isolation, each workspace's own PayPal app), **per-workspace webhooks** (routing by key, verification with the workspace's app, automatic registration, retry and removal), **workspace timezones**, the **payment check** (silent first run, announced once with webhooks, cancellations, safety net, schedule, on open, once a minute, failures), **plans and billing** (trial, read-only access, AI and open-invoice limits, monthly usage, PayPal Subscriptions: subscribe, return from PayPal, change plan, cancel, failed payments, billing webhooks, subscriptions of other workspaces refused, the idempotent plan setup script), the **waitlist** (one row per email, hidden bot field, rate limit, CORS open to the website for this endpoint only) and the **database migrations**.
 
 Frontend checks:
 
@@ -446,7 +462,7 @@ npm run build    # TypeScript + Vite production build
 
 ## API overview and Postman
 
-34 endpoints under `/api`, documented live at **[/docs](https://collectiq-ai-dlxu.onrender.com/docs)**, plus the MCP endpoint at `/mcp/`.
+35 endpoints under `/api`, documented live at **[/docs](https://collectiq-ai-dlxu.onrender.com/docs)**, plus the MCP endpoint at `/mcp/`.
 
 | Area | Endpoints |
 |---|---|
@@ -455,6 +471,7 @@ npm run build    # TypeScript + Vite production build
 | Workspace 🆕 | `GET` / `PUT /workspace/settings` (timezone) |
 | Payment check 🆕 | `GET` / `POST /payments/check` |
 | Billing 🆕 | `GET /billing` · `POST /billing/subscribe` · `POST /billing/sync` · `POST /billing/cancel` |
+| Waitlist 🆕 | `POST /waitlist` (public, called by the website) |
 | Invoices | `GET /invoices` · `GET /invoices/analysis` |
 | Payment links 🆕 | `GET /invoices/{id}/payment-link` |
 | AI agent | `POST /agent/runs` |
@@ -496,9 +513,10 @@ collectiq-ai/
 │   │   ├── schemas/        # API models
 │   │   ├── services/       # analysis, insights, approvals, autopilot, audit, safety, webhooks, payment links
 │   │   └── mcp_server.py   # MCP server (read + propose tools, bearer auth)
-│   ├── scripts/            # Sandbox checks, seed, payment simulation and billing plan setup (dry run by default)
-│   └── tests/              # 291 offline tests
+│   ├── scripts/            # Sandbox checks, seed, payment simulation, billing plan setup, waitlist export
+│   └── tests/              # 306 offline tests
 ├── frontend/src/           # React app (pages, components, API hooks, payment notifier, QR panel)
+├── landing/                # Public website for getowlvoice.com (Astro static site, waitlist)
 ├── docs/
 │   ├── architecture/       # agent, approval engine, data model, PayPal integration
 │   ├── images/             # diagrams used in this README

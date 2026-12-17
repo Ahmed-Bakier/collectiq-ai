@@ -1,0 +1,156 @@
+---
+// Waitlist signup form, posted to the Owlvoice API (POST /api/waitlist).
+// Used in the hero, the final call to action and the footer; `source` records which one.
+interface Props {
+  source: "hero" | "cta" | "footer";
+  /** compact: smaller field and button, for the footer. */
+  size?: "default" | "compact";
+  buttonTone?: "brand" | "ink";
+  note?: boolean;
+}
+
+const { source, size = "default", buttonTone = "brand", note = true } = Astro.props;
+const id = `waitlist-${source}`;
+const compact = size === "compact";
+const button =
+  buttonTone === "brand" ? "bg-brand text-on-brand hover:bg-brand-hover" : "bg-inverse text-white hover:bg-inverse/90";
+---
+
+<div class="w-full" data-waitlist>
+  <form class="flex flex-col gap-2 sm:flex-row" data-waitlist-form data-source={source} novalidate>
+    <label for={`${id}-email`} class="sr-only">Email address</label>
+    <input
+      id={`${id}-email`}
+      name="email"
+      type="email"
+      required
+      autocomplete="email"
+      inputmode="email"
+      placeholder="you@business.com"
+      aria-describedby={`${id}-status`}
+      class={`focus-ring min-w-0 flex-1 rounded-full border border-line bg-card text-ink placeholder:text-muted ${compact ? "px-3.5 py-2 text-sm" : "px-4 py-3 text-sm"}`}
+    />
+    <!-- Hidden from people; simple bots fill it and are ignored by the API. -->
+    <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+      <label for={`${id}-website`}>Leave this field empty</label>
+      <input id={`${id}-website`} name="website" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+    <button
+      type="submit"
+      class={`focus-ring shrink-0 rounded-full font-semibold whitespace-nowrap disabled:cursor-wait disabled:opacity-70 ${button} ${compact ? "px-4 py-2 text-sm" : "px-6 py-3 text-sm"}`}
+    >
+      Join the waitlist
+    </button>
+  </form>
+  <p id={`${id}-status`} role="status" aria-live="polite" class="mt-2 text-sm font-medium empty:hidden" data-waitlist-status></p>
+  {
+    note && (
+      <p class="mt-2 text-xs text-muted text-pretty" data-waitlist-note>
+        We will only email you about Owlvoice's launch. No sharing, unsubscribe anytime.
+      </p>
+    )
+  }
+</div>
+
+<script>
+  // One script for every waitlist form on the page.
+  const API_URL = (import.meta.env.PUBLIC_API_URL || "https://collectiq-ai-dlxu.onrender.com").replace(/\/$/, "");
+  const EMAIL = /^[^@\s]{1,64}@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/;
+  // The API sleeps on free hosting; the first request can take up to a minute.
+  const TIMEOUT_MS = 70_000;
+  const SLOW_MS = 4_000;
+
+  // Remembered in this browser, so every form shows the visitor is already on the list.
+  const JOINED_KEY = "owlvoice-waitlist-joined";
+  const JOINED_TEXT = "You're on the list. We'll email you when Owlvoice opens.";
+
+  type Tone = "info" | "error" | "success";
+  const TONES: Record<Tone, string> = { info: "text-muted", error: "text-danger-ink", success: "text-success-ink" };
+
+  function show(status: HTMLElement, text: string, tone: Tone): void {
+    status.textContent = text;
+    status.classList.remove(...Object.values(TONES));
+    status.classList.add(TONES[tone]);
+  }
+
+  function errorText(code: number): string {
+    if (code === 422) return "Please enter a valid email address.";
+    if (code === 429) return "Too many attempts. Please try again in a while.";
+    return "Something went wrong on our side. Please try again in a minute.";
+  }
+
+  function rememberJoined(): void {
+    try {
+      localStorage.setItem(JOINED_KEY, "1");
+    } catch {
+      // Storage can be blocked (private mode); the current page still updates.
+    }
+  }
+
+  function alreadyJoined(): boolean {
+    try {
+      return localStorage.getItem(JOINED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  }
+
+  function showJoined(root: HTMLElement): void {
+    const form = root.querySelector<HTMLFormElement>("[data-waitlist-form]");
+    const status = root.querySelector<HTMLElement>("[data-waitlist-status]");
+    if (!form || !status) return;
+    form.hidden = true;
+    root.querySelector("[data-waitlist-note]")?.setAttribute("hidden", "");
+    show(status, JOINED_TEXT, "success");
+  }
+
+  const roots = Array.from(document.querySelectorAll<HTMLElement>("[data-waitlist]"));
+  if (alreadyJoined()) roots.forEach(showJoined);
+
+  roots.forEach((root) => {
+    const form = root.querySelector<HTMLFormElement>("[data-waitlist-form]");
+    const status = root.querySelector<HTMLElement>("[data-waitlist-status]");
+    if (!form || !status) return;
+    const input = form.elements.namedItem("email") as HTMLInputElement;
+    const honeypot = form.elements.namedItem("website") as HTMLInputElement;
+    const button = form.querySelector<HTMLButtonElement>("button[type=submit]");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = input.value.trim();
+      if (!EMAIL.test(email)) {
+        input.setAttribute("aria-invalid", "true");
+        show(status, "Please enter a valid email address.", "error");
+        input.focus();
+        return;
+      }
+      input.removeAttribute("aria-invalid");
+      if (button) button.disabled = true;
+      show(status, "Joining…", "info");
+      const slow = window.setTimeout(() => show(status, "Waking up the server, this can take a minute…", "info"), SLOW_MS);
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+      try {
+        const response = await fetch(`${API_URL}/api/waitlist`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, source: form.dataset.source, website: honeypot?.value ?? "" }),
+          signal: controller.signal,
+        });
+        if (response.ok) {
+          rememberJoined();
+          roots.forEach(showJoined);
+          return;
+        }
+        show(status, errorText(response.status), "error");
+      } catch {
+        show(status, "We couldn't reach Owlvoice. Please try again in a minute.", "error");
+      } finally {
+        window.clearTimeout(slow);
+        window.clearTimeout(timeout);
+        if (button) button.disabled = false;
+      }
+    });
+  });
+</script>

@@ -1,0 +1,78 @@
+---
+import Icon from "./Icon.astro";
+import ApprovalsMock from "./mocks/ApprovalsMock.astro";
+import AssistantMock from "./mocks/AssistantMock.astro";
+import PaymentsMock from "./mocks/PaymentsMock.astro";
+import SafetyMock from "./mocks/SafetyMock.astro";
+
+const features = [
+  {
+    icon: "Sparkles",
+    iconClass: "bg-ai-soft text-ai-ink",
+    title: "Ask in plain words",
+    body: "Ask who is late, what to do next or how much you will collect this month. The AI Assistant reads your PayPal invoices, shows how it got the answer, and proposes the next step.",
+    points: ["Answers from live PayPal data", "Shows every tool it used", "Proposes, never sends on its own"],
+    mock: AssistantMock,
+  },
+  {
+    icon: "ListChecks",
+    iconClass: "bg-brand-soft text-brand-ink",
+    title: "A collection playbook that waits for your OK",
+    body: "The autopilot decides which invoices need a nudge and how firm to be, from friendly to final notice. Edit any message, or have the AI rewrite it in another tone or language.",
+    points: ["Friendly, firm and final-notice tones", "Six languages for client messages", "Runs on a schedule, with a kill switch"],
+    mock: ApprovalsMock,
+  },
+  {
+    icon: "BadgeDollarSign",
+    iconClass: "bg-success-soft text-success-ink",
+    title: "Know the moment you are paid",
+    body: "PayPal tells Owlvoice when an invoice is paid, and any pending reminder for it is withdrawn. Share PayPal's own payment page as a link or a QR code.",
+    points: ["Payment notifications in seconds", "A check every 15 minutes as a backup", "A 30-day cash forecast"],
+    mock: PaymentsMock,
+  },
+  {
+    icon: "ShieldCheck",
+    iconClass: "bg-subtle text-ink",
+    title: "Nothing moves without you",
+    body: "Every reminder is checked in PayPal before and after it is sent, and every step lands in an activity log you can read. AI-written messages are screened for links, payment details and threats.",
+    points: ["One approval per exact message", "Never sent twice by mistake", "A full activity log"],
+    mock: SafetyMock,
+  },
+];
+---
+
+<section class="bg-surface py-20 sm:py-28">
+  <div class="mx-auto max-w-6xl px-5">
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="text-3xl font-bold tracking-tight text-balance sm:text-4xl">Everything you need to get paid on time</h2>
+      <p class="mt-4 text-muted">AI does the reading and the writing. You keep the last word.</p>
+    </div>
+
+    <div class="mt-14 space-y-6">
+      {
+        features.map((feature, index) => (
+          <article class="grid items-center gap-8 rounded-[2rem] border border-line bg-card p-6 sm:p-10 lg:grid-cols-2">
+            <div class={`min-w-0 ${index % 2 === 1 ? "lg:order-2" : ""}`}>
+              <span class={`grid size-11 place-items-center rounded-full ${feature.iconClass}`}>
+                <Icon name={feature.icon as never} class="size-5" />
+              </span>
+              <h3 class="mt-6 text-2xl font-semibold tracking-tight">{feature.title}</h3>
+              <p class="mt-3 text-muted text-pretty">{feature.body}</p>
+              <ul class="mt-6 space-y-2">
+                {feature.points.map((point) => (
+                  <li class="flex items-center gap-2 text-sm">
+                    <Icon name="Check" class="size-4 text-success" />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div class={`min-w-0 rounded-3xl bg-gradient-to-br from-brand-soft/50 to-surface p-4 sm:p-7 ${index % 2 === 1 ? "lg:order-1" : ""}`}>
+              <feature.mock />
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

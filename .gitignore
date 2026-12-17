@@ -32,3 +32,5 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+# Astro (landing site)
+.astro/

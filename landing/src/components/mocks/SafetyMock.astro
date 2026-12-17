@@ -1,0 +1,28 @@
+---
+const events = [
+  { time: "09:14", actor: "Agent", actorClass: "bg-ai-soft text-ai-ink", text: "Proposed a reminder for Acme Studio" },
+  { time: "09:20", actor: "You", actorClass: "bg-brand-soft text-brand-ink", text: "Approved version 2 of the message" },
+  { time: "09:20", actor: "System", actorClass: "bg-subtle text-muted", text: "Sent through PayPal and checked" },
+  { time: "11:02", actor: "System", actorClass: "bg-subtle text-muted", text: "Payment received: $1,200.00" },
+];
+---
+
+<div aria-hidden="true" class="text-left">
+  <div class="rounded-2xl border border-line bg-card">
+    {
+      events.map((event) => (
+        <div class="flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0">
+          <span class="hidden w-10 text-xs text-muted tabular-nums sm:inline">{event.time}</span>
+          <span class={`w-14 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold ${event.actorClass}`}>
+            {event.actor}
+          </span>
+          <span class="min-w-0 flex-1 truncate text-sm">{event.text}</span>
+        </div>
+      ))
+    }
+  </div>
+  <div class="mt-3 flex items-center justify-between rounded-2xl bg-inverse px-4 py-3 text-white">
+    <span class="text-sm">PayPal writes without an approval</span>
+    <span class="text-2xl font-semibold text-brand">0</span>
+  </div>
+</div>
