@@ -35,6 +35,14 @@ class ForbiddenError(AppError):
     code = "forbidden"
 
 
+class DemoExpiredError(UnauthorizedError):
+    code = "demo_expired"
+
+
+class NotInDemoError(ForbiddenError):
+    code = "not_in_demo"
+
+
 class WorkspaceRequiredError(ForbiddenError):
     code = "workspace_required"
 

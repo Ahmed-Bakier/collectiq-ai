@@ -235,6 +235,8 @@ class DemoRequestRecord(Base):
     last_visit_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     visit_count: Mapped[int] = mapped_column(Integer, default=0)
     api_request_count: Mapped[int] = mapped_column(Integer, default=0)
+    # Parts of the app the visitor used, comma-separated and sorted (app/services/demo.py).
+    features_used: Mapped[str] = mapped_column(String(300), default="", server_default="")
 
 
 class WebhookEventRecord(Base):

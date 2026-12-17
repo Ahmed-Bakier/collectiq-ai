@@ -33,6 +33,7 @@ COLUMNS = [
     "last_visit_at",
     "visit_count",
     "api_request_count",
+    "features_used",
 ]
 
 
@@ -63,6 +64,7 @@ async def rows() -> list[list[object]]:
                 _iso(record.last_visit_at),
                 record.visit_count,
                 record.api_request_count,
+                record.features_used,
             ]
             for record in result.scalars()
         ]

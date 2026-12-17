@@ -10,28 +10,41 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import Principal, get_principal
 from app.core.config import get_settings
-from app.core.exceptions import ForbiddenError, NotFoundError, PayPalNotConnectedError, WorkspaceRequiredError
+from app.core.exceptions import (
+    DemoExpiredError,
+    ForbiddenError,
+    NotFoundError,
+    NotInDemoError,
+    PayPalNotConnectedError,
+    WorkspaceRequiredError,
+)
 from app.db.models import PayPalConnectionRecord, WorkspaceRecord
 from app.db.session import get_all_workspaces_session, get_directory_session, workspace_session
 from app.db.tenancy import DEFAULT_WORKSPACE_ID
 from app.db.types import utc_now
+from app.services.demo import DEMO_WORKSPACE_ID, is_blocked_for_demo, record_demo_activity
 from app.integrations.paypal.client import PayPalClient
 from app.integrations.paypal.dependencies import get_paypal_client, get_paypal_client_factory
 from app.services.paypal_connections import PayPalClientFactory, PayPalConnectionService
 
+NOT_IN_DEMO = "Not available in the demo. Join the waitlist to use this with your own PayPal account."
+
 
 async def get_current_workspace(
+    request: Request,
     principal: Annotated[Principal, Depends(get_principal)],
     session: Annotated[AsyncSession, Depends(get_directory_session)],
 ) -> WorkspaceRecord:
     """FastAPI dependency: the signed-in user's active workspace (created on first use)."""
+    if principal.demo_request_id is not None:
+        return await _demo_workspace(request, session, principal.demo_request_id)
     if principal.local_only:
         workspace = await session.get(WorkspaceRecord, DEFAULT_WORKSPACE_ID)
         assert workspace is not None, "The default workspace is created by the migrations."
@@ -64,6 +77,18 @@ async def get_current_workspace(
         await session.rollback()
     workspace = await _find(session, principal.org_id)
     assert workspace is not None
+    return workspace
+
+
+async def _demo_workspace(request: Request, session: AsyncSession, demo_request_id: int) -> WorkspaceRecord:
+    """The shared demo workspace, after counting the visitor's request."""
+    if is_blocked_for_demo(request.method, request.url.path):
+        raise NotInDemoError(NOT_IN_DEMO)
+    if not await record_demo_activity(session, demo_request_id, request.url.path, utc_now()):
+        # The demo request was deleted (e.g. on the visitor's request): the link stops working.
+        raise DemoExpiredError("Your demo link has expired. Request a new one on the Owlvoice website.")
+    workspace = await session.get(WorkspaceRecord, DEMO_WORKSPACE_ID)
+    assert workspace is not None, "The default workspace is created by the migrations."
     return workspace
 
 
@@ -152,6 +177,8 @@ ADMIN_ROLES = frozenset({"admin", "org:admin"})  # Clerk v2 tokens use "admin", 
 
 def require_workspace_admin(principal: Annotated[Principal, Depends(get_principal)]) -> Principal:
     """FastAPI dependency: only workspace admins may change workspace-wide connections."""
+    if principal.is_demo:
+        raise NotInDemoError(NOT_IN_DEMO)
     if principal.local_only or principal.org_role in ADMIN_ROLES:
         return principal
     raise ForbiddenError("Only workspace admins can change this.")
