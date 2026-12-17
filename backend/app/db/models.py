@@ -211,6 +211,32 @@ class WaitlistSignupRecord(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
 
 
+class DemoRequestRecord(Base):
+    """Someone who asked for the instant demo on the public website, and how they used it.
+
+    Not workspace-scoped. One row per email: asking again updates the answers.
+    """
+
+    __tablename__ = "demo_requests"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(String(254), unique=True)  # Lowercased.
+    business_type: Mapped[str] = mapped_column(String(16))  # freelancer, agency, small_business, other.
+    monthly_invoices: Mapped[str] = mapped_column(String(8))  # 1-10, 11-50, 51+.
+    paypal_invoicing: Mapped[str] = mapped_column(String(16))  # yes, no, other_tool.
+    source: Mapped[str] = mapped_column(String(16))  # Where on the page: hero, pricing, cta, footer.
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    # The latest request (the same email may ask again for a new link).
+    last_requested_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    request_count: Mapped[int] = mapped_column(Integer, default=1)
+    # Activity in the demo: first and last visit, visits, and API requests made with the link.
+    first_visit_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    last_visit_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    visit_count: Mapped[int] = mapped_column(Integer, default=0)
+    api_request_count: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class WebhookEventRecord(Base):
     """PayPal webhook events already processed (idempotency: each event is handled once).
 

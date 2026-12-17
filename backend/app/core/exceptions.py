@@ -67,6 +67,11 @@ class WebhooksNotConfiguredError(AppError):
     code = "webhooks_not_configured"
 
 
+class DemoUnavailableError(AppError):
+    status_code = 503
+    code = "demo_unavailable"
+
+
 class TooManyRequestsError(AppError):
     status_code = 429
     code = "too_many_requests"

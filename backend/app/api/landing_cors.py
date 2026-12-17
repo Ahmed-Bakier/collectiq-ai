@@ -1,7 +1,7 @@
-"""CORS for the public website: it may call the waitlist endpoint and nothing else.
+"""CORS for the public website: it may call the waitlist and demo request endpoints, nothing else.
 
 The app's own CORS policy (main.py) allows only the app's origin. This middleware runs
-outside it and, for the waitlist path only, answers the browser's preflight and marks
+outside it and, for those public paths only, answers the browser's preflight and marks
 the response as readable by the website. Every other path is untouched.
 """
 
@@ -9,7 +9,8 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-WAITLIST_PATH = "/api/waitlist"
+# The only paths the website may call.
+PUBLIC_PATHS = frozenset({"/api/waitlist", "/api/demo-requests"})
 
 
 def parse_origins(value: str) -> frozenset[str]:
@@ -23,7 +24,7 @@ class LandingCORSMiddleware:
         self.origins = parse_origins(origins)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not self.origins or scope["path"].rstrip("/") != WAITLIST_PATH:
+        if scope["type"] != "http" or not self.origins or scope["path"].rstrip("/") not in PUBLIC_PATHS:
             await self.app(scope, receive, send)
             return
         headers = Headers(scope=scope)

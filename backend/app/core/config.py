@@ -101,6 +101,14 @@ class Settings(BaseSettings):
     # Waitlist signups per visitor IP per hour; 0 = unlimited.
     waitlist_rate_limit_per_hour: int = 10
 
+    # Instant demo from the website. Signs demo access links (at least 32 characters);
+    # empty = the demo is off. Generate with: python -c "import secrets; print(secrets.token_urlsafe(48))"
+    demo_token_secret: SecretStr = SecretStr("")
+    # How long a demo access link works, in hours.
+    demo_link_hours: int = 2
+    # Demo requests per visitor IP per hour; 0 = unlimited.
+    demo_rate_limit_per_hour: int = 5
+
     # Built frontend (Vite dist) served by the backend in production; unset in development.
     frontend_dist_dir: str | None = None
 
