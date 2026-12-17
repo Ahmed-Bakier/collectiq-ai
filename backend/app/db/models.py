@@ -239,6 +239,24 @@ class DemoRequestRecord(Base):
     features_used: Mapped[str] = mapped_column(String(300), default="", server_default="")
 
 
+class DemoResetRecord(Base):
+    """One reset of the shared demo workspace (app/services/demo_reset.py). Not workspace-scoped.
+
+    `day` is unique, so two visits at once never start two resets for the same day. The
+    first reset's start is the baseline: what existed before it (Owlvoice's own history) stays.
+    """
+
+    __tablename__ = "demo_resets"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # The demo workspace's local date (e.g. "2026-12-17"), or "manual:<time>" for a reset by hand.
+    day: Mapped[str] = mapped_column(String(40), unique=True)
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="running")  # running, done, failed.
+    summary: Mapped[str] = mapped_column(String(300), default="")
+
+
 class WebhookEventRecord(Base):
     """PayPal webhook events already processed (idempotency: each event is handled once).
 

@@ -108,6 +108,9 @@ class Settings(BaseSettings):
     demo_link_hours: int = 2
     # Demo requests per visitor IP per hour; 0 = unlimited.
     demo_rate_limit_per_hour: int = 5
+    # Clear what demo visitors created, once a day (the first demo visit after midnight in the
+    # demo workspace's timezone), and keep a draft invoice ready to send.
+    demo_daily_reset: bool = True
 
     # Built frontend (Vite dist) served by the backend in production; unset in development.
     frontend_dist_dir: str | None = None
