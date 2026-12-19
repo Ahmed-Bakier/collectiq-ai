@@ -58,11 +58,17 @@ services:
         sync: false
       - key: PAYPAL_PLAN_AGENCY_YEARLY
         sync: false
-      # Public website addresses allowed to call the waitlist (comma-separated, no trailing slash).
+      # Public website addresses that may call the waitlist and demo request endpoints (comma-separated).
       - key: LANDING_ORIGIN
         sync: false
+      # Instant demo: signs demo links. Generate a production value; never reuse the local one.
+      - key: DEMO_TOKEN_SECRET
+        sync: false
+      # The public website, built into the app (demo banner, sign-in and "expired" screens link to it).
+      - key: VITE_LANDING_URL
+        sync: false
 
-  # Public website (Astro, static files only; the waitlist form calls the API above).
+  # Public website (Astro, static files only; the waitlist and Request a demo forms call the API above).
   - type: web
     runtime: static
     name: owlvoice-landing
