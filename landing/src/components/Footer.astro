@@ -1,5 +1,5 @@
 ---
-import { CONTACT_EMAIL, DEMO_URL, GITHUB_URL, NAV_LINKS } from "../data/site";
+import { APP_URL, CONTACT_EMAIL, GITHUB_URL, NAV_LINKS } from "../data/site";
 import Logo from "./Logo.astro";
 import WaitlistForm from "./WaitlistForm.astro";
 
@@ -38,7 +38,8 @@ const year = new Date().getFullYear();
     <nav aria-label="Resources">
       <h2 class="text-sm font-semibold">Resources</h2>
       <ul class="mt-4 space-y-2.5 text-sm text-muted">
-        <li><a href={DEMO_URL} class="hover:text-ink">Live demo</a></li>
+        <li><a href="#request-demo" data-request-demo="footer" class="hover:text-ink">Request a demo</a></li>
+        <li><a href={APP_URL} class="hover:text-ink">Sign in</a></li>
         <li><a href={GITHUB_URL} class="hover:text-ink">Source code</a></li>
       </ul>
     </nav>

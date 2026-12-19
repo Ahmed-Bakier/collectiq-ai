@@ -225,7 +225,7 @@ class DemoRequestRecord(Base):
     business_type: Mapped[str] = mapped_column(String(16))  # freelancer, agency, small_business, other.
     monthly_invoices: Mapped[str] = mapped_column(String(8))  # 1-10, 11-50, 51+.
     paypal_invoicing: Mapped[str] = mapped_column(String(16))  # yes, no, other_tool.
-    source: Mapped[str] = mapped_column(String(16))  # Where on the page: hero, pricing, cta, footer.
+    source: Mapped[str] = mapped_column(String(16))  # Where: hero, nav, pricing, cta, footer, link.
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)
     # The latest request (the same email may ask again for a new link).
     last_requested_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utc_now)

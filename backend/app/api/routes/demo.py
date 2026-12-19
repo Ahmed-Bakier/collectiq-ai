@@ -40,7 +40,8 @@ class DemoRequest(BaseModel):
     business_type: BusinessType
     monthly_invoices: MonthlyInvoices
     paypal_invoicing: PayPalInvoicing
-    source: Literal["hero", "pricing", "cta", "footer"] = "cta"
+    # Where on the website: hero, nav, pricing, cta, footer, or "link" (#request-demo, e.g. from the app).
+    source: Literal["hero", "nav", "pricing", "cta", "footer", "link"] = "cta"
     # Also join the launch waitlist.
     notify_at_launch: bool = False
     # Hidden field on the website: people never fill it, simple bots do.

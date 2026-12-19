@@ -1,5 +1,4 @@
 ---
-import { DEMO_URL } from "../data/site";
 import Icon from "./Icon.astro";
 import WaitlistForm from "./WaitlistForm.astro";
 ---
@@ -21,10 +20,11 @@ import WaitlistForm from "./WaitlistForm.astro";
       <div class="rounded-3xl bg-card p-6 shadow-lg">
         <WaitlistForm source="cta" buttonTone="ink" />
         <a
-          href={DEMO_URL}
+          href="#request-demo"
+          data-request-demo="cta"
           class="focus-ring mt-5 inline-flex items-center gap-1.5 rounded-full text-sm font-semibold text-brand-ink hover:underline"
         >
-          Or try the live demo now <Icon name="ArrowRight" class="size-4" />
+          Or try the demo now <Icon name="ArrowRight" class="size-4" />
         </a>
       </div>
     </div>

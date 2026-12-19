@@ -275,3 +275,11 @@ def test_signed_but_invalid_claims_are_rejected(claims: str) -> None:
     unsigned = TOKEN_PREFIX + _b64encode(claims.encode())
 
     assert verify_demo_token(SECRET, f"{unsigned}.{_sign(SECRET, unsigned)}", NOW) is None
+
+
+@pytest.mark.parametrize("source", ["hero", "nav", "pricing", "cta", "footer", "link"])
+def test_every_website_source_is_accepted(source: str, db_sessionmaker: async_sessionmaker[AsyncSession]) -> None:
+    response = TestClient(app).post("/api/demo-requests", json={**FORM, "source": source})
+
+    assert response.status_code == 201
+    assert stored(db_sessionmaker)[0].source == source

@@ -9,7 +9,7 @@ who actually used the demo and which parts of it.
 
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import DemoRequestRecord
@@ -59,23 +59,23 @@ def feature_for_path(path: str) -> str | None:
 async def record_demo_activity(session: AsyncSession, request_id: int, path: str, now: datetime) -> bool:
     """Count one API request of a demo visitor. False when the demo request no longer exists."""
     result = await session.execute(
-        select(DemoRequestRecord.last_visit_at, DemoRequestRecord.features_used).where(
+        select(DemoRequestRecord.features_used).where(
             DemoRequestRecord.id == request_id
         )
     )
     row = result.one_or_none()
     if row is None:
         return False
-    last_visit_at, features_used = row
+    features_used = row.features_used
 
+    # Decided in the database, so the app's first requests arriving together count one visit.
+    starts_visit = or_(DemoRequestRecord.last_visit_at.is_(None), DemoRequestRecord.last_visit_at <= now - VISIT_GAP)
     values: dict[str, object] = {
         "api_request_count": DemoRequestRecord.api_request_count + 1,
+        "visit_count": DemoRequestRecord.visit_count + case((starts_visit, 1), else_=0),
+        "first_visit_at": func.coalesce(DemoRequestRecord.first_visit_at, now),
         "last_visit_at": now,
     }
-    if last_visit_at is None:
-        values["first_visit_at"] = now
-    if last_visit_at is None or now - last_visit_at >= VISIT_GAP:
-        values["visit_count"] = DemoRequestRecord.visit_count + 1
     feature = feature_for_path(path)
     features = set(filter(None, features_used.split(",")))
     if feature and feature not in features:
