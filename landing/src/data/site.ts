@@ -1,6 +1,7 @@
 // Content shared by the landing page sections. Prices and limits mirror backend/app/core/plans.py.
 
-export const DEMO_URL = "https://collectiq-ai-dlxu.onrender.com";
+// The Owlvoice app (sign-in for people with an account; the demo opens there too).
+export const APP_URL = "https://collectiq-ai-dlxu.onrender.com";
 export const GITHUB_URL = "https://github.com/Ahmed-Bakier/collectiq-ai";
 export const CONTACT_EMAIL = "info@getowlvoice.com";
 export const TRIAL_DAYS = 7;
@@ -65,7 +66,7 @@ export const PLANS: PlanCard[] = [
 export const FAQ = [
   {
     q: "Is Owlvoice available today?",
-    a: "Owlvoice runs today on PayPal Sandbox, PayPal's test environment, and you can try the live demo. Join the waitlist and we will email you when it works with live PayPal accounts.",
+    a: "Owlvoice runs today on PayPal Sandbox, PayPal's test environment, and you can try the demo right away: answer four quick questions and it opens, no sign-up. Join the waitlist and we will email you when it works with live PayPal accounts.",
   },
   {
     q: "What do I need to use Owlvoice?",

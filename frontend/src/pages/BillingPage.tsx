@@ -12,7 +12,8 @@ import {
   useWorkspaceSettings,
 } from "../api/hooks";
 import type { BillingInfo, BillingInterval, BillingStatus, PlanOffer } from "../api/types";
-import { signInEnabled } from "../auth/clerk";
+import { clerkActive } from "../auth/clerk";
+import { LANDING_URL, demoMode } from "../auth/demo";
 import { Card, CardTitle, ErrorState, LoadingState, PageHeader } from "../components/common/ui";
 import { formatDate } from "../lib/format";
 
@@ -48,7 +49,7 @@ export function BillingPage() {
             <Usage billing={billing.data} />
           </div>
           {billing.data.status === "internal" ? (
-            <p className="text-sm text-muted">This is Owlvoice's own workspace: it has no limits and is never billed.</p>
+            <InternalNote />
           ) : (
             <Plans billing={billing.data} isAdmin={isAdmin} />
           )}
@@ -230,6 +231,29 @@ function planSummary(billing: BillingInfo): string {
   }
 }
 
+function InternalNote() {
+  if (!demoMode) {
+    return <p className="text-sm text-muted">This is Owlvoice's own workspace: it has no limits and is never billed.</p>;
+  }
+  return (
+    <p className="text-sm text-muted">
+      The demo workspace has no limits and is never billed.
+      {LANDING_URL && (
+        <>
+          {" "}
+          <a
+            href={`${LANDING_URL}/#pricing`}
+            className="font-medium text-brand-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            See plans for your own workspace
+          </a>
+          .
+        </>
+      )}
+    </p>
+  );
+}
+
 function Usage({ billing }: { billing: BillingInfo }) {
   const analysis = useInvoiceAnalysis();
   const watched = analysis.data ? analysis.data.summary.open_count + analysis.data.unwatched_open_invoices : null;
@@ -240,7 +264,7 @@ function Usage({ billing }: { billing: BillingInfo }) {
       <div className="space-y-5 px-5 py-4">
         <Meter label="AI actions" used={billing.usage.ai_actions_used} limit={billing.usage.ai_actions_limit} />
         <Meter label="Open invoices" used={watched} limit={billing.limits.max_open_invoices} />
-        {signInEnabled ? (
+        {clerkActive ? (
           <MembersMeter limit={billing.limits.max_members} />
         ) : (
           <Meter label="Team members" used={null} limit={billing.limits.max_members} />

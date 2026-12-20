@@ -24,3 +24,7 @@ To test locally:
 1. `backend/.env`: `LANDING_ORIGIN=http://localhost:4321`, then restart the backend on port 8000.
 2. `landing/.env`: `PUBLIC_API_URL=http://localhost:8000`, then `npm run dev`.
 3. Sign up on http://localhost:4321 and list the signups with `python scripts/export_waitlist.py` in `backend/`.
+
+## Request a demo
+
+`src/components/RequestDemo.astro` is a dialog with five questions (name, email, business type, invoices a month, PayPal Invoicing). It posts to `POST /api/demo-requests` and opens the app link it gets back. It opens from any element with `data-request-demo="<source>"` (hero, nav, pricing, cta, footer) and from the `#request-demo` address, which the app links to when a demo link has expired. Locally it needs `DEMO_TOKEN_SECRET` in `backend/.env` (see the main README, "Instant demo"), plus the two steps above.

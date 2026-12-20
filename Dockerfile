@@ -8,6 +8,9 @@ COPY frontend/ ./
 # Clerk publishable key (public by design). Empty = sign-in off, which the backend refuses in production.
 ARG VITE_CLERK_PUBLISHABLE_KEY=""
 ENV VITE_CLERK_PUBLISHABLE_KEY=${VITE_CLERK_PUBLISHABLE_KEY}
+# Public website (e.g. https://getowlvoice.com): the demo and sign-in screens link back to it. Empty = no links.
+ARG VITE_LANDING_URL=""
+ENV VITE_LANDING_URL=${VITE_LANDING_URL}
 RUN npm run build
 
 # ---------- Stage 2: FastAPI backend serving the API and the built frontend ----------

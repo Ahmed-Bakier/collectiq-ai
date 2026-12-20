@@ -10,28 +10,47 @@ import uuid
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import BackgroundTasks, Depends, Request
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import Principal, get_principal
 from app.core.config import get_settings
-from app.core.exceptions import ForbiddenError, NotFoundError, PayPalNotConnectedError, WorkspaceRequiredError
+from app.core.exceptions import (
+    DemoExpiredError,
+    ForbiddenError,
+    NotFoundError,
+    NotInDemoError,
+    PayPalNotConnectedError,
+    WorkspaceRequiredError,
+)
 from app.db.models import PayPalConnectionRecord, WorkspaceRecord
 from app.db.session import get_all_workspaces_session, get_directory_session, workspace_session
 from app.db.tenancy import DEFAULT_WORKSPACE_ID
 from app.db.types import utc_now
+from app.integrations.paypal.invoices import PayPalInvoicesAPI
+from app.services.demo import DEMO_WORKSPACE_ID, is_blocked_for_demo, record_demo_activity
+from app.services.demo_reset import claim_reset, demo_day, run_demo_reset
 from app.integrations.paypal.client import PayPalClient
 from app.integrations.paypal.dependencies import get_paypal_client, get_paypal_client_factory
 from app.services.paypal_connections import PayPalClientFactory, PayPalConnectionService
 
+NOT_IN_DEMO = "Not available in the demo. Join the waitlist to use this with your own PayPal account."
+
 
 async def get_current_workspace(
+    request: Request,
     principal: Annotated[Principal, Depends(get_principal)],
     session: Annotated[AsyncSession, Depends(get_directory_session)],
+    background_tasks: BackgroundTasks,
+    platform_client: Annotated[PayPalClient, Depends(get_paypal_client)],
 ) -> WorkspaceRecord:
     """FastAPI dependency: the signed-in user's active workspace (created on first use)."""
+    if principal.demo_request_id is not None:
+        workspace = await _demo_workspace(request, session, principal.demo_request_id)
+        await _start_daily_demo_reset(session, workspace, background_tasks, platform_client)
+        return workspace
     if principal.local_only:
         workspace = await session.get(WorkspaceRecord, DEFAULT_WORKSPACE_ID)
         assert workspace is not None, "The default workspace is created by the migrations."
@@ -65,6 +84,38 @@ async def get_current_workspace(
     workspace = await _find(session, principal.org_id)
     assert workspace is not None
     return workspace
+
+
+async def _demo_workspace(request: Request, session: AsyncSession, demo_request_id: int) -> WorkspaceRecord:
+    """The shared demo workspace, after counting the visitor's request."""
+    if is_blocked_for_demo(request.method, request.url.path):
+        raise NotInDemoError(NOT_IN_DEMO)
+    if not await record_demo_activity(session, demo_request_id, request.url.path, utc_now()):
+        # The demo request was deleted (e.g. on the visitor's request): the link stops working.
+        raise DemoExpiredError("Your demo link has expired. Request a new one on the Owlvoice website.")
+    workspace = await session.get(WorkspaceRecord, DEMO_WORKSPACE_ID)
+    assert workspace is not None, "The default workspace is created by the migrations."
+    return workspace
+
+
+async def _start_daily_demo_reset(
+    session: AsyncSession,
+    workspace: WorkspaceRecord,
+    background_tasks: BackgroundTasks,
+    platform_client: PayPalClient,
+) -> None:
+    """The first demo visit of the day resets the demo workspace, after the response is sent."""
+    settings = get_settings()
+    if not settings.demo_daily_reset:
+        return
+    now = utc_now()
+    engine = session.bind
+    reset_id = await claim_reset(engine, demo_day(now, workspace.timezone), now)
+    if reset_id is None:
+        return  # Already reset (or resetting) today.
+    background_tasks.add_task(
+        run_demo_reset, engine, reset_id, PayPalInvoicesAPI(platform_client), settings.paypal_sandbox_invoicer_email
+    )
 
 
 async def _claim_default_workspace(session: AsyncSession, clerk_org_id: str) -> WorkspaceRecord | None:
@@ -152,6 +203,8 @@ ADMIN_ROLES = frozenset({"admin", "org:admin"})  # Clerk v2 tokens use "admin", 
 
 def require_workspace_admin(principal: Annotated[Principal, Depends(get_principal)]) -> Principal:
     """FastAPI dependency: only workspace admins may change workspace-wide connections."""
+    if principal.is_demo:
+        raise NotInDemoError(NOT_IN_DEMO)
     if principal.local_only or principal.org_role in ADMIN_ROLES:
         return principal
     raise ForbiddenError("Only workspace admins can change this.")

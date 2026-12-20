@@ -1,5 +1,4 @@
 ---
-import { DEMO_URL } from "../data/site";
 import Icon from "./Icon.astro";
 import HeroPreview from "./mocks/HeroPreview.astro";
 import WaitlistForm from "./WaitlistForm.astro";
@@ -27,11 +26,13 @@ import WaitlistForm from "./WaitlistForm.astro";
       <WaitlistForm source="hero" />
     </div>
     <a
-      href={DEMO_URL}
+      href="#request-demo"
+      data-request-demo="hero"
       class="focus-ring mt-5 inline-flex items-center gap-2 rounded-full border border-line bg-card px-5 py-2.5 text-sm font-semibold hover:bg-subtle"
     >
-      Try the live demo <Icon name="ExternalLink" class="size-4" />
+      Try the demo now <Icon name="ArrowRight" class="size-4" />
     </a>
+    <p class="mt-2 text-xs text-muted">Opens right away. No sign-up, no card.</p>
 
     <div class="mt-14 rounded-[2rem] border border-line bg-surface/70 p-3 shadow-[0_30px_80px_-40px_rgba(176,63,28,0.35)] sm:p-4">
       <HeroPreview />

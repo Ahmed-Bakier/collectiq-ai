@@ -1,8 +1,11 @@
-"""Sign-in: verify the Clerk session token sent by the frontend.
+"""Sign-in: verify the Clerk session token sent by the frontend, or a demo token.
 
 Only the `Authorization: Bearer <token>` header is accepted. Clerk's `__session`
 cookie is ignored on purpose: a cookie is sent automatically by the browser, so
 accepting it would let another website make requests as the user (CSRF).
+
+Demo tokens (app/core/demo_tokens.py) are signed by this server for visitors of the
+instant demo. They have no Clerk account and reach only the demo workspace.
 """
 
 from dataclasses import dataclass
@@ -11,8 +14,10 @@ from clerk_backend_api.security import authenticate_request_async
 from clerk_backend_api.security.types import AuthenticateRequestOptions
 from fastapi import Request
 
-from app.core.config import get_settings
-from app.core.exceptions import AuthNotConfiguredError, UnauthorizedError
+from app.core.config import Settings, get_settings
+from app.core.demo_tokens import is_demo_token, verify_demo_token
+from app.core.exceptions import AuthNotConfiguredError, DemoExpiredError, UnauthorizedError
+from app.db.types import utc_now
 
 
 @dataclass(frozen=True)
@@ -25,6 +30,12 @@ class Principal:
     org_slug: str | None = None
     # True only when sign-in is turned off for local development.
     local_only: bool = False
+    # Set for a visitor of the instant demo (a demo token instead of a Clerk session).
+    demo_request_id: int | None = None
+
+    @property
+    def is_demo(self) -> bool:
+        return self.demo_request_id is not None
 
 
 LOCAL_PRINCIPAL = Principal(user_id="local-developer", local_only=True)
@@ -39,8 +50,11 @@ class _BearerOnly:
 
 
 async def get_principal(request: Request) -> Principal:
-    """FastAPI dependency: the signed-in user, or 401."""
+    """FastAPI dependency: the signed-in user (or demo visitor), or 401."""
     settings = get_settings()
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() == "bearer" and is_demo_token(token.strip()):
+        return _demo_principal(settings, token.strip())
     secret_key = settings.clerk_secret_key.get_secret_value().strip()
     if not secret_key:
         if settings.app_env == "production":
@@ -70,3 +84,10 @@ async def get_principal(request: Request) -> Principal:
         org_role=payload.get("org_role"),
         org_slug=payload.get("org_slug"),
     )
+
+
+def _demo_principal(settings: Settings, token: str) -> Principal:
+    claims = verify_demo_token(settings.demo_token_secret.get_secret_value(), token, utc_now())
+    if claims is None:
+        raise DemoExpiredError("Your demo link has expired. Request a new one on the Owlvoice website.")
+    return Principal(user_id=f"demo:{claims.request_id}", demo_request_id=claims.request_id)

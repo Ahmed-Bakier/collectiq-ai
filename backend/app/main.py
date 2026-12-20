@@ -19,6 +19,7 @@ from app.api.routes import (
     audit,
     autopilot,
     billing,
+    demo,
     health,
     insights,
     integrations,
@@ -73,13 +74,14 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.middleware("http")(ai_rate_limit_middleware)
-    # The public website may call the waitlist endpoint only (added last = runs first).
+    # The public website may call the waitlist and demo request endpoints only (added last = runs first).
     app.add_middleware(LandingCORSMiddleware, origins=settings.landing_origin)
 
     register_exception_handlers(app)
 
-    # Public: health checks, PayPal webhooks (verified by PayPal's signature instead) and the waitlist.
-    for router in (health.router, webhooks.router, waitlist.router):
+    # Public: health checks, PayPal webhooks (verified by PayPal's signature instead),
+    # the waitlist and demo requests from the website.
+    for router in (health.router, webhooks.router, waitlist.router, demo.router):
         app.include_router(router, prefix="/api")
 
     # Everything else needs a signed-in user in a workspace.

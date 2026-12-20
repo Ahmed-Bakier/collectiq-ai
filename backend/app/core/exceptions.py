@@ -35,6 +35,14 @@ class ForbiddenError(AppError):
     code = "forbidden"
 
 
+class DemoExpiredError(UnauthorizedError):
+    code = "demo_expired"
+
+
+class NotInDemoError(ForbiddenError):
+    code = "not_in_demo"
+
+
 class WorkspaceRequiredError(ForbiddenError):
     code = "workspace_required"
 
@@ -65,6 +73,11 @@ class PayPalReconnectRequiredError(AppError):
 class WebhooksNotConfiguredError(AppError):
     status_code = 503
     code = "webhooks_not_configured"
+
+
+class DemoUnavailableError(AppError):
+    status_code = 503
+    code = "demo_unavailable"
 
 
 class TooManyRequestsError(AppError):

@@ -1,5 +1,5 @@
 ---
-import { DEMO_URL, NAV_LINKS } from "../data/site";
+import { APP_URL, NAV_LINKS } from "../data/site";
 import Icon from "./Icon.astro";
 import Logo from "./Logo.astro";
 ---
@@ -24,8 +24,12 @@ import Logo from "./Logo.astro";
     </ul>
 
     <div class="hidden items-center gap-2 md:flex">
-      <a href={DEMO_URL} class="focus-ring rounded-full px-3 py-2 text-sm font-semibold text-ink hover:bg-subtle"
-        >Live demo</a
+      <a href={APP_URL} class="focus-ring rounded-full px-3 py-2 text-sm font-semibold text-ink hover:bg-subtle">Sign in</a>
+      <a
+        href="#request-demo"
+        data-request-demo="nav"
+        class="focus-ring hidden rounded-full border border-line bg-card px-4 py-2 text-sm font-semibold text-ink hover:bg-subtle lg:inline-flex"
+        >Request a demo</a
       >
       <a
         href="#join"
@@ -47,7 +51,10 @@ import Logo from "./Logo.astro";
             </a>
           ))
         }
-        <a href={DEMO_URL} class="block rounded-xl px-3 py-2 text-sm font-medium hover:bg-subtle">Live demo</a>
+        <a href="#request-demo" data-request-demo="nav" class="block rounded-xl px-3 py-2 text-sm font-medium hover:bg-subtle"
+          >Request a demo</a
+        >
+        <a href={APP_URL} class="block rounded-xl px-3 py-2 text-sm font-medium hover:bg-subtle">Sign in</a>
         <a href="#join" class="mt-1 block rounded-xl bg-brand px-3 py-2 text-center text-sm font-semibold text-on-brand"
           >Join the waitlist</a
         >

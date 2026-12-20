@@ -10,5 +10,5 @@ segno>=1.6
 mcp>=1.10,<2
 alembic>=1.14
 asyncpg>=0.30
-clerk-backend-api>=7.2,<8
+clerk-backend-api>=7.2,<7.3  # 7.3 requires a new "cat" header on session tokens: upgrade after checking real Clerk tokens
 cryptography>=44

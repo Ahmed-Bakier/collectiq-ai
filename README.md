@@ -219,6 +219,8 @@ More detail: [PAYPAL_INTEGRATION.md](docs/architecture/PAYPAL_INTEGRATION.md) ·
 6. **Real-time payment:** when a Sandbox invoice is paid, PayPal calls the webhook and a **"Payment received"** notification appears within seconds; the payment is visible in the Activity Log.
 7. **Safety:** read the live evidence and paste a suspicious message into **Try it**.
 
+**Instant demo from the website 🆕:** on the public website, **Request a demo** asks a few short questions (name, email, business type, invoices a month, PayPal Invoicing) and opens this same Sandbox workspace right away, without an account. Demo visitors are members, not admins: they cannot change billing, PayPal connections, workspace settings or Autopilot settings, and what they create is cleared once a day. See [Instant demo](#10-instant-demo-optional).
+
 Notes on the free hosting: the first request after 15 idle minutes can take 30 to 60 seconds (the instance wakes up). Proposals and the Activity Log are stored in PostgreSQL and survive restarts. AI requests are limited per visitor per hour to protect the free AI quota. The live MCP endpoint needs the owner's token; to try MCP yourself, run Owlvoice locally with your own `MCP_API_TOKEN` (see below).
 
 ## Run it locally
@@ -401,6 +403,23 @@ npm run dev       # http://localhost:4321
 
 To send real signups to your local backend: `LANDING_ORIGIN=http://localhost:4321` in `backend/.env` (restart the backend), and run the site with `PUBLIC_API_URL=http://localhost:8000 npm run dev`. List the signups with `python scripts/export_waitlist.py` in `backend/`. More in [landing/README.md](landing/README.md).
 
+### 10. Instant demo (optional)
+
+Visitors of the website can try Owlvoice without an account. **Request a demo** on the site posts to `POST /api/demo-requests`; the answers are stored (one row per email) and the API returns a link to the app with a demo token after `#demo=` (in the fragment, so it never reaches server logs). The token is signed by the server with `DEMO_TOKEN_SECRET` (HMAC-SHA256) and works for `DEMO_LINK_HOURS` (2 by default).
+
+- **Where visitors go:** the default Sandbox workspace (on the server's PayPal app, Internal plan), as members. Billing, PayPal connections and webhooks, workspace settings and Autopilot settings answer `403 not_in_demo`. Clerk sign-in is unchanged.
+- **In the app:** a banner on every page ("You're exploring the Owlvoice demo"), no Clerk screens, and an "expired" screen with a link back to the website when the link runs out. `VITE_LANDING_URL` (frontend, build time) sets the website address for these links.
+- **What you learn:** each request records the answers, first and last visit, visits, API requests and the parts of the app used (`assistant`, `approvals`, `payment_links`, …). Export them with `python scripts/export_demo_requests.py > demo_requests.csv` in `backend/`. To remove someone's data, delete their row: their link stops working at once.
+- **Daily reset:** the first demo visit after midnight (in the workspace's timezone) clears, in the background, the AI runs, proposals and Activity Log entries created since the first reset (what existed before it stays), and creates a Sandbox draft invoice if none is waiting. Reminders already sent in PayPal Sandbox stay sent. `python scripts/reset_demo.py` shows what a reset would clear; add `--execute` to run one by hand. Turn it off with `DEMO_DAILY_RESET=false`.
+
+To try it locally, add a secret to `backend/.env` without printing it, then restart the backend:
+
+```bash
+python3 -c "import secrets; print('DEMO_TOKEN_SECRET=' + secrets.token_urlsafe(48))" >> backend/.env
+```
+
+Then request a demo from the website (section 9), or with `curl -X POST http://localhost:8000/api/demo-requests -H "Content-Type: application/json" -d '{"name":"Test","email":"test@example.com","business_type":"freelancer","monthly_invoices":"1-10","paypal_invoicing":"no"}'`, and open the `access_url` it returns. Keep AI usage bounded with `AI_RATE_LIMIT_PER_HOUR`: the demo workspace has no monthly AI limit.
+
 ### Run with Docker (production build)
 
 ```bash
@@ -429,8 +448,13 @@ Open **http://localhost:8000**: the backend serves the built React app, the API 
 | `AUTOPILOT_INTERVAL_MINUTES` | `0` | Background autopilot schedule (0 = manual "Run now" only) |
 | `PAYMENT_CHECK_INTERVAL_MINUTES` | `15` | How often every workspace's invoices are compared with PayPal to find payments without a webhook (0 = only "Check now") |
 | `AI_RATE_LIMIT_PER_HOUR` | `0` | AI requests per visitor per hour (0 = unlimited) |
-| `LANDING_ORIGIN` | none | Public website addresses allowed to call `POST /api/waitlist` (comma-separated, e.g. `https://getowlvoice.com`); no other endpoint is opened to them |
+| `LANDING_ORIGIN` | none | Public website addresses allowed to call `POST /api/waitlist` and `POST /api/demo-requests` (comma-separated, e.g. `https://getowlvoice.com`); no other endpoint is opened to them |
 | `WAITLIST_RATE_LIMIT_PER_HOUR` | `10` | Waitlist signups per visitor per hour (0 = unlimited) |
+| `DEMO_TOKEN_SECRET` | none | Signs instant demo links; at least 32 characters (empty = demo off, `POST /api/demo-requests` answers 503). Changing it ends every open demo link |
+| `DEMO_LINK_HOURS` | `2` | How long a demo link works |
+| `DEMO_RATE_LIMIT_PER_HOUR` | `5` | Demo requests per visitor per hour (0 = unlimited) |
+| `DEMO_DAILY_RESET` | `true` | Clear what demo visitors created once a day and keep a Sandbox draft invoice ready |
+| `VITE_LANDING_URL` | none | Frontend, build time: the public website; the demo banner and sign-in screens link to it |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | Allowed CORS origin |
 | `FRONTEND_DIST_DIR` | none | Built frontend served by the backend (set in Docker) |
 | `DATABASE_URL` | `sqlite:///./collectiq.db` | SQLite locally; PostgreSQL in production (`postgresql://user:pass@host:5432/db`) |
@@ -442,6 +466,8 @@ The repository includes a `Dockerfile` and a `render.yaml` blueprint. Create a *
 
 **Public website.** Create a **Static Site** from the same repository: root directory `landing`, build command `npm ci && npm run build`, publish directory `dist`, environment `NODE_VERSION=22` and `PUBLIC_API_URL=https://<your-service>.onrender.com` (the `owlvoice-landing` service in `render.yaml` has the same settings plus security headers). Then add the site's address to the web service's `LANDING_ORIGIN`, for example `https://owlvoice-landing.onrender.com,https://getowlvoice.com`, and connect the custom domain under the static site's **Settings → Custom Domains**.
 
+**Instant demo.** On the web service set `DEMO_TOKEN_SECRET` (generate a new one for production, different from your local one, and paste it by hand), `VITE_LANDING_URL` (the website's address; it is built into the app, so redeploy after changing it) and keep `AI_RATE_LIMIT_PER_HOUR` above 0. The first demo visit after the deploy records the baseline for the daily reset.
+
 ## Tests
 
 ```bash
@@ -450,7 +476,7 @@ source .venv/bin/activate
 python -m pytest -q
 ```
 
-**306 tests**, all offline, run on SQLite and (in CI) PostgreSQL: PayPal is replaced by stateful `httpx.MockTransport` fakes and the LLM by scripted fakes, with a temporary database per test. They cover the PayPal client and OAuth, invoice analysis, the agent loop and tool guardrails, the approval engine (hash binding, expiry, execute-once, outcome unknown, verification), edits and AI rewrites, the autopilot policy, client insights and forecast, the message safety check, prompt injection, rate limiting, production frontend serving, **webhooks** (signature rejection, duplicates, payment recording, withdrawing pending actions), **payment links** (URL validation, non-collectible invoices), the **MCP server** (bearer auth, proposals wait for approval, guardrails cannot be bypassed, no execute tool), **workspaces** (sign-in, isolation, each workspace's own PayPal app), **per-workspace webhooks** (routing by key, verification with the workspace's app, automatic registration, retry and removal), **workspace timezones**, the **payment check** (silent first run, announced once with webhooks, cancellations, safety net, schedule, on open, once a minute, failures), **plans and billing** (trial, read-only access, AI and open-invoice limits, monthly usage, PayPal Subscriptions: subscribe, return from PayPal, change plan, cancel, failed payments, billing webhooks, subscriptions of other workspaces refused, the idempotent plan setup script), the **waitlist** (one row per email, hidden bot field, rate limit, CORS open to the website for this endpoint only) and the **database migrations**.
+**401 tests**, all offline, run on SQLite and (in CI) PostgreSQL: PayPal is replaced by stateful `httpx.MockTransport` fakes and the LLM by scripted fakes, with a temporary database per test. They cover the PayPal client and OAuth, invoice analysis, the agent loop and tool guardrails, the approval engine (hash binding, expiry, execute-once, outcome unknown, verification), edits and AI rewrites, the autopilot policy, client insights and forecast, the message safety check, prompt injection, rate limiting, production frontend serving, **webhooks** (signature rejection, duplicates, payment recording, withdrawing pending actions), **payment links** (URL validation, non-collectible invoices), the **MCP server** (bearer auth, proposals wait for approval, guardrails cannot be bypassed, no execute tool), **workspaces** (sign-in, isolation, each workspace's own PayPal app), **per-workspace webhooks** (routing by key, verification with the workspace's app, automatic registration, retry and removal), **workspace timezones**, the **payment check** (silent first run, announced once with webhooks, cancellations, safety net, schedule, on open, once a minute, failures), **plans and billing** (trial, read-only access, AI and open-invoice limits, monthly usage, PayPal Subscriptions: subscribe, return from PayPal, change plan, cancel, failed payments, billing webhooks, subscriptions of other workspaces refused, the idempotent plan setup script), the **waitlist** (one row per email, hidden bot field, rate limit, CORS open to the website for this endpoint only), the **instant demo** (signed links, expired and forged tokens, demo visitors limited to the demo workspace as members, activity per visitor, the daily reset and its baseline, other workspaces untouched) and the **database migrations**.
 
 Frontend checks:
 
@@ -462,7 +488,7 @@ npm run build    # TypeScript + Vite production build
 
 ## API overview and Postman
 
-35 endpoints under `/api`, documented live at **[/docs](https://collectiq-ai-dlxu.onrender.com/docs)**, plus the MCP endpoint at `/mcp/`.
+36 endpoints under `/api`, documented live at **[/docs](https://collectiq-ai-dlxu.onrender.com/docs)**, plus the MCP endpoint at `/mcp/`.
 
 | Area | Endpoints |
 |---|---|
@@ -472,6 +498,7 @@ npm run build    # TypeScript + Vite production build
 | Payment check 🆕 | `GET` / `POST /payments/check` |
 | Billing 🆕 | `GET /billing` · `POST /billing/subscribe` · `POST /billing/sync` · `POST /billing/cancel` |
 | Waitlist 🆕 | `POST /waitlist` (public, called by the website) |
+| Instant demo 🆕 | `POST /demo-requests` (public, called by the website; returns a demo link) |
 | Invoices | `GET /invoices` · `GET /invoices/analysis` |
 | Payment links 🆕 | `GET /invoices/{id}/payment-link` |
 | AI agent | `POST /agent/runs` |
@@ -513,10 +540,10 @@ collectiq-ai/
 │   │   ├── schemas/        # API models
 │   │   ├── services/       # analysis, insights, approvals, autopilot, audit, safety, webhooks, payment links
 │   │   └── mcp_server.py   # MCP server (read + propose tools, bearer auth)
-│   ├── scripts/            # Sandbox checks, seed, payment simulation, billing plan setup, waitlist export
-│   └── tests/              # 306 offline tests
+│   ├── scripts/            # Sandbox checks, seed, payment simulation, billing plan setup, waitlist and demo exports, demo reset
+│   └── tests/              # 401 offline tests
 ├── frontend/src/           # React app (pages, components, API hooks, payment notifier, QR panel)
-├── landing/                # Public website for getowlvoice.com (Astro static site, waitlist)
+├── landing/                # Public website for getowlvoice.com (Astro static site, waitlist, Request a demo)
 ├── docs/
 │   ├── architecture/       # agent, approval engine, data model, PayPal integration
 │   ├── images/             # diagrams used in this README

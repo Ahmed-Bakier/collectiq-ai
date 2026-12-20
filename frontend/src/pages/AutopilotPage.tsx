@@ -3,6 +3,7 @@ import { BadgeCheck, Bot, Play, ShieldCheck, SkipForward, Sparkles } from "lucid
 import { errorMessage, needsUpgrade } from "../api/client";
 import { UpgradePrompt } from "../components/billing/UpgradePrompt";
 import { useAutopilotSettings, useRunAutopilot, useUpdateAutopilotSettings } from "../api/hooks";
+import { demoMode } from "../auth/demo";
 import type { AutopilotProposal, AutopilotRunResponse, AutopilotSettings, AutopilotTone } from "../api/types";
 import { ActionCardById } from "../components/approvals/ActionCard";
 import { LoadingState } from "../components/common/ui";
@@ -69,6 +70,8 @@ export function AutopilotPage() {
 
 function ControlsPanel({ settings }: { settings: AutopilotSettings }) {
   const update = useUpdateAutopilotSettings();
+  // In the shared demo these settings would change Autopilot for every visitor.
+  const locked = update.isPending || demoMode;
   const schedule =
     settings.schedule_interval_minutes > 0 ? `Every ${settings.schedule_interval_minutes} min` : "Manual (Run now)";
   const lastRun = settings.last_run_at ? new Date(settings.last_run_at).toLocaleString() : "Never";
@@ -78,25 +81,30 @@ function ControlsPanel({ settings }: { settings: AutopilotSettings }) {
       <h2 id="autopilot-controls" className="font-semibold text-ink">
         Controls
       </h2>
+      {demoMode && (
+        <p className="mt-1 text-xs text-muted">
+          Shared by every demo visitor, so these settings are read-only here. <span className="font-medium text-ink">Run now</span> still works.
+        </p>
+      )}
       <div className="mt-2 divide-y divide-black/5">
         <ToggleRow
           label="Autopilot"
           description="Kill switch. When off, every run is refused."
           checked={settings.enabled}
-          disabled={update.isPending}
+          disabled={locked}
           onChange={(enabled) => update.mutate({ enabled })}
         />
         <ToggleRow
           label="Auto-approve small friendly reminders"
           description={`Only friendly reminders up to the limit below, max ${settings.max_auto_actions_per_run} per run. Invoices, firm reminders and final notices always wait for you.`}
           checked={settings.auto_approve_enabled}
-          disabled={update.isPending}
+          disabled={locked}
           onChange={(autoApprove) => update.mutate({ auto_approve_enabled: autoApprove })}
         />
         <AmountForm
           key={settings.auto_approve_max_amount}
           initial={settings.auto_approve_max_amount}
-          disabled={update.isPending}
+          disabled={locked}
           onSave={(amount) => update.mutate({ auto_approve_max_amount: amount })}
         />
       </div>

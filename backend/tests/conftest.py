@@ -107,6 +107,8 @@ def sign_in_off(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Tests run with sign-in off (local development mode) unless a test turns it on."""
     monkeypatch.setenv("CLERK_SECRET_KEY", "")
     monkeypatch.setenv("APP_ENV", "development")
+    # The daily demo reset calls PayPal in the background: off unless a test turns it on.
+    monkeypatch.setenv("DEMO_DAILY_RESET", "false")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
